@@ -2522,6 +2522,10 @@ Options=isolate=strict
 
 A container connected to an internal custom network can have TCP/UDP sockets listening to the internet
 by using _socket activation_ or the quadlet configuration `PublishPort=`.
+Using the quadlet configuration `PublishPort=` does not work if the container
+is connected to only internal networks and `rootless_port_forwarder = "pasta"`
+is set in `containers.conf`. The same setup works if `rootless_port_forwarder = "rootlessport"`
+is set in `containers.conf`.
 
 ## Restrict container network access with `Network=none`
 
