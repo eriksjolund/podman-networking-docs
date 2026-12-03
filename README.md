@@ -3,9 +3,8 @@
 This guide is about how to configure networking when using __rootless Podman__.
 
 > [!NOTE]
-> Support for Slirp4nets will be removed in Podman 6.0 (if things goes according to plan)
+> Support for Slirp4nets was removed in Podman 6.0
 
-See [Podman 6.0 design document](https://github.com/containers/podman/blob/main/contrib/design-docs/podman6hld.md).
 __Solution:__ Use Pasta instead.
 
 # Inbound TCP/UDP connections
@@ -2055,9 +2054,8 @@ Talks:
 ## Slirp4netns
 
 > [!NOTE]
-> Support for Slirp4nets will be removed in Podman 6.0 (if things goes according to plan)
+> Support for Slirp4nets was removed in Podman 6.0
 
-See [Podman 6.0 design document](https://github.com/containers/podman/blob/main/contrib/design-docs/podman6hld.md).
 __Solution:__ Use Pasta instead.
 
 Slirp4netns is similar to Pasta but is slower and has less functionality.
