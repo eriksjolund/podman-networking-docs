@@ -531,10 +531,6 @@ The other methods ordered from fastest to slowest:
 
 examples
 
--------------
-
-</details>
-
 #### example: socket activation (systemd user service) - bind to specific network device
 
 <details>
@@ -656,7 +652,7 @@ There are two alternatives.
 | alternative 1 | multiple | multiple | using systemd directive [`ReusePort=true`](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html#ReusePort=) |
 | alternative 2 | 1 | 1 | using systemd directive [`Sockets=`](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#Sockets=) |
 
-### Alternative 1: `Use ReusePort=true` to bind multiple sockets to the same port
+### Alternative 1: Use `ReusePort=true` to bind multiple sockets to the same port
 
 The systemd directive [`ReusePort=true`](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html#ReusePort=)
 enables SO_REUSEPORT for the socket. Multiple socket units can listen on the same port if they all set `ReusePort=true`
@@ -734,11 +730,11 @@ Run two caddy static web sites that both listen on TCP/80.
    ```
    systemctl --user start app1.socket
    ```
-8. Start app2.socket
+9. Start app2.socket
    ```
    systemctl --user start app2.socket
    ```
-9. Run curl multiple times
+10. Run curl multiple times
    ```
    curl localhost:80
    ```
@@ -794,15 +790,15 @@ Run two caddy static web sites that both listen on TCP/80.
    ```
    systemctl --user daemon-reload
    ```
-8. Start the socket for instance 1
+5. Start the socket for instance 1
    ```
    systemctl --user start app@1.socket
    ```
-8. Start the socket for instance 2
+6. Start the socket for instance 2
    ```
    systemctl --user start app@2.socket
    ```
-9. Run curl multiple times
+7. Run curl multiple times
    ```
    curl localhost:80
    ```
@@ -1224,7 +1220,7 @@ If the container process connects to `10.0.2.2`, pasta redirects that TCP connec
 
 > [!NOTE]
 > The option `--map-gw` is provided to podman as a pasta option. The option is actually not a pasta option
-> but the option instructs podman to not set the pasta option `--no-map-gw
+> but the option instructs podman to not set the pasta option `--no-map-gw`.
 
 ```
 $ pasta --help | grep -- --no-map-gw
@@ -1309,10 +1305,10 @@ __Alternative 1__
 Requirement: Python3 installed on the host
 
 1. `sudo useradd user1`
-3. `sudo machinectl shell --uid=user1`
-4. `mkdir ~/emptydir`
-5. `cd ~/emptydir`
-6. Run the command
+2. `sudo machinectl shell --uid=user1`
+3. `mkdir ~/emptydir`
+4. `cd ~/emptydir`
+5. Run the command
    ```
    python3 -m http.server 8080 --bind 192.168.10.108
    ```
@@ -1396,7 +1392,7 @@ Requirement: Podman installed on the host
     ```
     systemctl --user start nginx.socket
     ```
-11. `exit`
+13. `exit`
 
 </details>
 
@@ -1524,7 +1520,7 @@ man page.
 | method | description |
 |-|-|
 | systemd directive `OpenFile=` | The executed command in the container inherits a file descriptor to an already opened file. |
-| bind-mount, (--volume ./dir:/dir:Z ) | Standard way |
+| bind-mount (`--volume ./dir:/dir:Z`) | Standard way |
 
 The systemd directive [`OpenFile=`](https://www.freedesktop.org/software/systemd/man/systemd.service.html#OpenFile=) was introduced in __systemd 253__ (released February 2023).
 
@@ -1916,24 +1912,24 @@ Build and install with the following commands
    ```
    mkdir ~/ctr
    ```
-3. Create file _~/ctr/Containerfile_ containing
+2. Create file _~/ctr/Containerfile_ containing
    ```
    FROM docker.io/library/fedora
    RUN dnf install -y gcc make
    ```
-4. Build container
+3. Build container
    ```
    podman build -t gcc ~/ctr
    ```
-5. Create install directory
+4. Create install directory
    ```
    mkdir ~/installdir
    ```
-6. Download the Pasta source code
+5. Download the Pasta source code
    ```
    git clone git://passt.top/passt
    ```
-7. Build the pasta executable
+6. Build the pasta executable
    ```
    podman run --rm \
        -v ./passt:/src:Z \
@@ -1941,13 +1937,13 @@ Build and install with the following commands
        -w /src \
        localhost/gcc make install
    ```
-8. Add the text
+7. Add the text
    ```
    [engine]
    helper_binaries_dir=["/home/test/installdir/bin", "/usr/libexec/podman"]
    ```
    to the file _~/.config/containers/containers.conf_
-9. Optional step: Show the pasta executable podman uses
+8. Optional step: Show the pasta executable podman uses
    ```
    podman info --format '{{.Host.Pasta.Executable}}'
    ```
@@ -2959,7 +2955,7 @@ Show HTTP host and HTTP method in HTTP requests
 1. Use __tshark__ to analyse the file _myfile.pcap_.
    ```
    podman run \
-      --rm
+      --rm \
       -v ./myfile.pcap:/mnt/myfile.pcap:Z,ro \
       --user 65534:65534 \
       --userns keep-id:uid=65534,gid=65534 \
@@ -2982,7 +2978,7 @@ Show the destination address of IP packets.
 1. Use __tshark__ to analyse the file _myfile.pcap_.
    ```
    podman run \
-      --rm
+      --rm \
       -v ./myfile.pcap:/mnt/myfile.pcap:Z,ro \
       --user 65534:65534 \
       --userns keep-id:uid=65534,gid=65534 \
@@ -3017,7 +3013,7 @@ Show the destination address of IP packets.
 
 ## Access proxy from internet and host
 
-<img src="graphics/proxy.excalidraw.svg" alt="ny Description of the SVG" width="100%" height="100%">
+<img src="graphics/proxy.excalidraw.svg" alt="Diagram: socket-activated HTTP reverse proxy accessed from the internet and the host" width="100%" height="100%">
 
 The HTTP reverse proxy container uses _socket activation_. Configure the proxy to proxy traffic to
 hostnames that are defined by [`ContainerName=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#containername)
@@ -3036,7 +3032,7 @@ To allow containers on the custom network to connect to the proxy, use one of th
 
 ### Alternative 1: create extra socket and use `NetworkAlias=`
 
-<img src="graphics/proxy-networkalias.excalidraw.svg" alt="ny Description of the SVG" width="100%" height="100%">
+<img src="graphics/proxy-networkalias.excalidraw.svg" alt="Diagram: HTTP reverse proxy with an extra listening socket on the custom network and NetworkAlias=" width="100%" height="100%">
 
 The HTTP reverse proxy receives incoming connections from the Internet and the host on the socket-activated socket.
 To also support connections from containers on the custom network, the proxy creates
@@ -3051,7 +3047,7 @@ in [podman-traefik-socket-activation](https://github.com/eriksjolund/podman-trae
 
 ### Alternative 2: use `AddHost=` and `host-gateway`
 
-<img src="graphics/proxy-host-gateway.excalidraw.svg" alt="ny Description of the SVG" width="100%" height="100%">
+<img src="graphics/proxy-host-gateway.excalidraw.svg" alt="Diagram: containers on the custom network reach the socket-activated HTTP reverse proxy via AddHost= and host-gateway" width="100%" height="100%">
 
 The HTTP reverse proxy receives incoming from the Internet, the host and the custom network on the socket-activated socket.
 Add [`AddHost=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#addhost) option
