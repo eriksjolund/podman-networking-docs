@@ -3,7 +3,7 @@
 This guide is about how to configure networking when using __rootless Podman__.
 
 > [!NOTE]
-> Support for Slirp4nets was removed in Podman 6.0
+> Support for Slirp4netns was removed in Podman 6.0
 
 __Solution:__ Use Pasta instead.
 
@@ -298,7 +298,7 @@ Unfortunately, the source address of a TCP connection that the web server sees i
 In other words, the _source address is not preserved_.
 
 This shortcoming can be fixed by using the library [__libsdsock__](https://github.com/ryancdotorg/libsdsock).
-If we create a socket unit and let the the web server have the library __libsdsock__ preloaded, the curl client source address is preserved.
+If we create a socket unit and let the web server have the library __libsdsock__ preloaded, the curl client source address is preserved.
 
 Note, this is a rather experimental approach.
 
@@ -1269,7 +1269,7 @@ See also [comment](https://archives.passt.top/passt-user/20251221114722.2a613e94
 
 Quote:
 
-> making connections appear as if they were local is risky making connections appear as if they were local is risky (compare CVE-2021-20199), so it's disabled by default
+> making connections appear as if they were local is risky (compare CVE-2021-20199), so it's disabled by default
 
 For more information about how to use pasta to connect to a service running on the host, see [GitHub comment](https://github.com/containers/podman/issues/22653#issuecomment-2108922749).
 
@@ -1507,7 +1507,7 @@ Add
       - "myhost.example.com=host-gateway"
 ```
 
-in the [Commpose](https://docs.docker.com/reference/compose-file/) file. It is equivalent to providing `--add-host=myhost.example.com:host-gateway`
+in the [Compose](https://docs.docker.com/reference/compose-file/) file. It is equivalent to providing `--add-host=myhost.example.com:host-gateway`
 when using `podman run` directly. Podman 5.3.0 or later is required.
 
 For details, see [`extra_hosts`](https://github.com/docker/docs/blob/main/content/reference/compose-file/services.md#extra_hosts)
@@ -1850,7 +1850,7 @@ pasta_options = ["--log-file", "/home/test/pasta.log",
 will not work as expected if there are more than one pasta process running.
 For details, see [section _Enable debug logging from Pasta_](#enable-debug-logging-from-pasta).
 
-If there is any running container or pod connected to a any custom network,
+If there is any running container or pod connected to any custom network,
 then 1 pasta process handles that. That pasta process handles all containers
 and pods that are connected to custom networks.
 
@@ -2054,7 +2054,7 @@ Talks:
 ## Slirp4netns
 
 > [!NOTE]
-> Support for Slirp4nets was removed in Podman 6.0
+> Support for Slirp4netns was removed in Podman 6.0
 
 __Solution:__ Use Pasta instead.
 
@@ -2073,8 +2073,8 @@ See the [`--network`](https://docs.podman.io/en/latest/markdown/podman-run.1.htm
 * abstract Unix sockets on the host system
 * TCP/UDP sockets bound to localhost on the host system
 
-SELinux does not allow containers to access access abstract Unix sockets on the host.
-To to allow access for such containers, pass ```--security-opt label=disable --network=host```
+SELinux does not allow containers to access abstract Unix sockets on the host.
+To allow access for such containers, pass ```--security-opt label=disable --network=host```
 
 For details, see [podman run man page](https://docs.podman.io/en/latest/markdown/podman-run.1.html#network-mode-net)
 
@@ -2250,7 +2250,7 @@ This allows the containers to have different UID/GID mapping.
 
 TODO: work-in-progress
 
-Currenlty a sketch:
+Currently a sketch:
 
 Replace the following files
 
@@ -2647,7 +2647,7 @@ Network=none
 `Pull=never` is required because `RestrictAddressFamilies=AF_UNIX AF_NETLINK`
 restricts podman from connecting to container image registries.
 
-If podman, conmon, the OCI runtime or the container would be comprised due to
+If podman, conmon, the OCI runtime or the container would be compromised due to
 a security vulnerability, an intruder would not have the privileges to use the
 compromised program as a spam bot, because the intruder does not have the privileges to
 create AF_INET and AF_INET6 sockets.
@@ -3368,7 +3368,7 @@ Documentation relevant to Podman 5.2.2 and earlier versions
 
 Podman 5.3.0 or later sets the pasta option [__--map-guest-addr__](https://passt.top/builds/latest/web/passt.1.html#map-guest-addr) by default.
 
-If you are runnning an earlier Podman version, you could try to enable it yourself.
+If you are running an earlier Podman version, you could try to enable it yourself.
 
 Requirement: passt-0^20240821.g1d6142f or newer. That version was released 21 August 2024.
 
