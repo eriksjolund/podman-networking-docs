@@ -1507,17 +1507,17 @@ Add
       - "myhost.example.com=host-gateway"
 ```
 
-in the commpose file. It is equivalent of providing `--add-host=myhost.example.com:host-gateway`
+in the [Commpose](https://docs.docker.com/reference/compose-file/) file. It is equivalent to providing `--add-host=myhost.example.com:host-gateway`
 when using `podman run` directly. Podman 5.3.0 or later is required.
 
 For details, see [`extra_hosts`](https://github.com/docker/docs/blob/main/content/reference/compose-file/services.md#extra_hosts)
-compose directive and [podman compose](https://docs.podman.io/en/latest/markdown/podman-compose.1.html)
+Compose directive and [podman compose](https://docs.podman.io/en/latest/markdown/podman-compose.1.html)
 man page.
 
 > [!TIP]
-> Use quadlet files instead of docker compose. Quadlets provides better systemd integration.
+> Use quadlet files instead of Compose files. Quadlets provides better systemd integration.
 > Socket activation is for example supported when using quadlets but not when using docker compose.
-> Use [podlet](https://github.com/containers/podlet) to convert the composes file to quadlet files.
+> Use [podlet](https://github.com/containers/podlet) to convert a Compose file to quadlet files.
 
 ## Connecting to Unix socket on the host
 
