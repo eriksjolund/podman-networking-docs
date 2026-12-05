@@ -285,7 +285,7 @@ nginx instead logs the IP address 10.89.0.2.
 Status: experimental. (The use of [__libsdsock__](https://github.com/ryancdotorg/libsdsock) in this example makes it experimental)
 
 Some container images do not support _socket activation_.
-For example this Containerfile defines a container image that has a web server that does not support _socket activation_.
+For example, this Containerfile defines a container image that has a web server that does not support _socket activation_.
 
    ```
    FROM docker.io/library/fedora
@@ -300,7 +300,7 @@ In other words, the _source address is not preserved_.
 This shortcoming can be fixed by using the library [__libsdsock__](https://github.com/ryancdotorg/libsdsock).
 If we create a socket unit and let the web server have the library __libsdsock__ preloaded, the curl client source address is preserved.
 
-Note, this is a rather experimental approach.
+Note that this approach is rather experimental.
 
 1. Create directory _dir_
 
@@ -319,7 +319,7 @@ Note, this is a rather experimental approach.
    RUN dnf -y install systemd-libs
    COPY --from=libsdsock-builder /usr/local/lib/libsdsock.so /usr/local/lib/libsdsock.so
    ```
-   Note the difference to the original Containerfile. The file _/usr/local/lib/libsdsock.so_ and the
+   Note the difference from the original Containerfile. The file _/usr/local/lib/libsdsock.so_ and the
    RPM package _systemd-libs_ are installed.
 3. Build the container image
    ```
@@ -511,7 +511,7 @@ The best performance is achieved with
 
 where there is no slowdown compared to running directly on the host.
 
-The other methods ordered from fastest to slowest:
+The other methods, ordered from fastest to slowest:
 
 1. pasta
 2. slirp4netns + port_handler=rootlesskit
@@ -596,10 +596,10 @@ If you want to publish an UDP port instead of a TCP port, replace `-t` with `-u`
 __Side note 1:__ The quadlet configuration directive `PublishPort=` is not used.
 The port is in this example published by specifying the pasta `-t` option.
 
-__Side note 2:__ Due to how quadlet/systemd parses the configuration line, a percentage character
-needs to be escaped by prepending it with an extra percentage character.
+__Side note 2:__ Due to how quadlet/systemd parses the configuration line, a percent sign (`%`)
+needs to be escaped by doubling it (`%%`).
 
-The percentage character should not be escaped when the network option is provided
+The percent sign should not be escaped when the network option is provided
 as a command-line option for `podman run`, for example `--network=pasta:-t,0.0.0.0%eth0/8080:8080`
 
 -------------
@@ -655,7 +655,7 @@ There are two alternatives.
 ### Alternative 1: Use `ReusePort=true` to bind multiple sockets to the same port
 
 The systemd directive [`ReusePort=true`](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html#ReusePort=)
-enables SO_REUSEPORT for the socket. Multiple socket units can listen on the same port if they all set `ReusePort=true`
+enables SO_REUSEPORT for the socket. Multiple socket units can listen on the same port if they all set `ReusePort=true`.
 
 #### example: Use `ReusePort=true` to share a port between services
 
@@ -821,7 +821,7 @@ Run two caddy static web sites that both listen on TCP/80.
 
 A systemd socket unit can be used by multiple systemd services.
 The system manager systemd creates one socket() and the services will all inherit the same
-fd. Conceptually this works similarly to when multiple threads in a process use the same socket.
+fd. Conceptually, this is similar to multiple threads in a process sharing the same socket.
 However, here there are multiple processes that use the same socket.
 
 The systemd directive [`Sockets=`](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#Sockets=)
@@ -897,12 +897,12 @@ Network performance for outbound TCP/UDP connections to the internet:
 | network name for a custom network | |
 | `host` | :heavy_check_mark: |
 
-__Side note:__ Inherited connected sockets from the host also have native performance. 
+__Side note:__ Connected sockets inherited from the host also have native performance. 
 
 ### Podman can inherit a connected socket
 
 > [!NOTE]
-> Inheriting connected sockets is a niche feature. Few people will have a need for this feature.
+> Inheriting connected sockets is a niche feature. Few people will need it.
 
 The command `podman run` without the `--remote` option starts a container with fork/exec.
 As file descriptors are inherited by child processes, the parent process (in this case the process that is executing `podman run`)
@@ -924,7 +924,7 @@ to let the container inherit the connected socket.
 <details>
   <summary>Click me</summary>
 
-Show how to download the URL http://podman.io with Bash and Podman. Use `--network=host`
+This example shows how to download the URL http://podman.io with Bash and Podman. Use `--network=host`
 and `--preserve-fds=1`.
 Bash creates the TCP socket and connects to podman.io:80 before executing __podman run__.
 
@@ -959,9 +959,9 @@ Bash creates the TCP socket and connects to podman.io:80 before executing __podm
    ```
    __result__: The web server successfully replied to the HTTP request.
 
-Thanks to the fork/exec model of Podman, the socket will be first
-inherited by conmon and then by the OCI runtime and finally by the container
-as can be seen in the following diagram:
+Thanks to the fork/exec model of Podman, the socket is first
+inherited by podman, then by conmon, then by the OCI runtime and finally by the container,
+as shown in the following diagram:
 
 
 ``` mermaid
@@ -995,8 +995,8 @@ so that pulling container images is no longer possible.
 `ExecStartPre=` has a value that starts with `+`, which is
 one of the systemd special executable prefixes.
 For details, see [systemd.service(5)](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html?#Command%20lines).
-By using `+` the `ExecStartPre=` is not restricted by
-the `RestrictAddressFamilies` setting.
+Because of the `+` prefix, `ExecStartPre=` is not restricted by
+the `RestrictAddressFamilies=` setting.
 
 (systemd 261 was used when writing this example. TODO: check if the example works with earlier systemd versions)
 
@@ -1063,7 +1063,7 @@ listens on 127.0.0.1:80.
 | slirp4netns |:heavy_check_mark: | enable with the slirp4netns option `allow_host_loopback=true` |
 | host | :heavy_check_mark: | |
 
-Connecting to the host's localhost is not enabled by default for _pasta_ and _slirp4netns_ due to security reasons.
+Connecting to the host's localhost is not enabled by default for _pasta_ and _slirp4netns_ for security reasons.
 See network mode [`host`](#host) as to why access to the host's localhost may be considered insecure.
 
 Scenario: allow curl in a container to connect to a web server on the host that listens on 127.0.0.1:8080
@@ -1219,8 +1219,8 @@ If the container process connects to `10.0.2.2`, pasta redirects that TCP connec
     ```
 
 > [!NOTE]
-> The option `--map-gw` is provided to podman as a pasta option. The option is actually not a pasta option
-> but the option instructs podman to not set the pasta option `--no-map-gw`.
+> Although `--map-gw` is passed to Podman as a pasta option, it is not actually a pasta option.
+> Instead, it instructs Podman not to set the pasta option `--no-map-gw`.
 
 ```
 $ pasta --help | grep -- --no-map-gw
@@ -1254,7 +1254,7 @@ podman run --rm \
            registry.fedoraproject.org/fedora curl 127.0.0.1:8081
 ```
 
-(Instead of the port number 8081, it would also have been possible to specify the port number 8080)
+(The port number 8080 could have been used instead of 8081)
 
 > [!WARNING]
 > The client in the container connects to `127.0.0.1`. The server on the host
@@ -1312,7 +1312,7 @@ Requirement: Python3 installed on the host
    ```
    python3 -m http.server 8080 --bind 192.168.10.108
    ```
-   Note, the previously detected IP address of the host's main network interface was given as value to the __--bind__ option.
+   Note that the previously detected IP address of the host's main network interface is passed as the value of the __--bind__ option.
 
 __Alternative 2__
 
@@ -1335,7 +1335,7 @@ Requirement: Podman installed on the host
    [Install]
    WantedBy=sockets.target
    ```
-   Note, `192.168.10.108` is the previously detected IP address of the host's main network interface.
+   Note that `192.168.10.108` is the previously detected IP address of the host's main network interface.
    It is used in the value for the directive `ListenStream`.
 6. Create the file _~/.config/containers/systemd/nginx.container_ containing
    ```
@@ -1374,7 +1374,7 @@ Requirement: Podman installed on the host
    ```
    podman run --rm ghcr.io/nginx/nginx-unprivileged /bin/bash -c 'cat /etc/nginx/conf.d/default.conf | grep -v \# | sed "s/listen\s\+8080;/listen 192.168.10.108:8080;/g" | sed "s/  localhost/ example.com/g" | sed /^[[:space:]]*$/d' > default.conf
    ```
-   Note, `192.168.10.108` is the previously detected IP address of the host's main network interface.
+   Note that `192.168.10.108` is the previously detected IP address of the host's main network interface.
    The IP address is used in the value for the nginx configuration directive `listen`.
 9. Reload the systemd user manager
    ```
@@ -1419,7 +1419,7 @@ Run curl to access the web server
    <head>
    <title>Welcome to nginx!</title>
    ```
-   Note, `192.168.10.108` is the previously detected IP address of the host's main network interface.
+   Note that `192.168.10.108` is the previously detected IP address of the host's main network interface.
 5. `exit`
 6. `sudo machinectl shell --uid=user1`
 7. Check the nginx logs
@@ -1512,7 +1512,7 @@ man page.
 
 > [!TIP]
 > Use quadlet files instead of Compose files. Quadlets provide better systemd integration.
-> Socket activation is for example supported when using quadlets but not when using docker compose.
+> For example, socket activation is supported when using quadlets but not when using Docker Compose.
 > Use [podlet](https://github.com/containers/podlet) to convert a Compose file to quadlet files.
 
 ## Connecting to Unix socket on the host
@@ -1531,7 +1531,7 @@ https://github.com/eriksjolund/podman-OpenFile
 
 ## Socket activation (systemd user service)
 
-This method can only be used for container images that have software that supports socket activation.
+This method can only be used with container images whose software supports socket activation.
 
 Socket activation of a systemd user service is set up by creating two files
 
@@ -1569,9 +1569,9 @@ See [example: pasta + custom network + socket activation + libsdsock - source ad
 
 ## Socket activation (systemd system service with `User=`)
 
-Systemd system service (`User=`) and socket activation make it possible for rootless Podman to use privileged ports.
+A systemd system service with `User=`, combined with socket activation, makes it possible for rootless Podman to use privileged ports.
 
-For details of how to use socket-activated nginx, see for instance
+For details on how to use socket-activated nginx, see for instance
 Example 3, Example 4, Example 5, Example 6 in the repo https://github.com/eriksjolund/podman-nginx-socket-activation
 
 :warning: How well this solution works is currently unknown. What are the pros and cons? Will it work for other software than nginx? More testing is needed.
@@ -1582,7 +1582,7 @@ The feature request was moved into a GitHub discussion.
 
 
 The GitHub PR [26552](https://github.com/containers/podman/pull/26552) introduced a warning that
-will be logged if `podman-system-generator` encounters `User=`, `Group=` or `DynamicUser=`
+is logged if `podman-system-generator` encounters `User=`, `Group=` or `DynamicUser=`
 under the `[Service]` section.
 
 For example
@@ -1631,12 +1631,12 @@ podman info -f json | jq -r .host.rootlessNetworkCmd
 ```
 
 If __podman info__ does not support the field `RootlessNetworkCmd`, then
-it's possible to find out the information by running
+you can find out by running
 
 ```
 podman run -d --rm -p 12345 docker.io/library/alpine sleep 300
 ```
-and observing if the helper process is `pasta` or `slirp4netns`.
+and checking whether the helper process is `pasta` or `slirp4netns`.
 
 For details:
 
@@ -1835,7 +1835,7 @@ __Side note__: Pasta does not publish TCP ports below [ip_unprivileged_port_star
 
 ### Number of Pasta processes
 
-The number of Pasta processes can be useful information, because a _containers.conf_ configuration such as this:
+It can be useful to know the number of pasta processes, because a _containers.conf_ configuration such as this:
 
 ```
 [network]
@@ -1846,23 +1846,23 @@ pasta_options = ["--log-file", "/home/test/pasta.log",
 will not work as expected if there is more than one pasta process running.
 For details, see [section _Enable debug logging from Pasta_](#enable-debug-logging-from-pasta).
 
-If there is any running container or pod connected to any custom network,
-then 1 pasta process handles that. That pasta process handles all containers
+If any running container or pod is connected to a custom network,
+then a single pasta process handles all containers
 and pods that are connected to custom networks.
 
 For each running pod infra container that is not connected to any custom network,
-there will be 1 pasta process.
-A pod infra container can be started explicitly with `podman pod start ...` or
-it will be started when a container in the pod is started.
-Note, the pod infra container will not be automatically stopped when all containers
+there is one pasta process.
+A pod infra container is started either explicitly with `podman pod start ...` or
+automatically when a container in the pod is started.
+Note that the pod infra container is not stopped automatically when all containers
 in the pod have been stopped.
 
 For each container that is not in a pod and not connected to any custom network,
-there is 1 pasta process.
+there is one pasta process.
 
 Containers using `--network=none` and `--network=host` do not use pasta.
 
-This paragraph gives a good estimate of how many pasta processes are used but
+This section gives a good estimate of how many pasta processes are used, but
 it's not 100% accurate. It does not take into account containers
 that use less common `--network` settings such as
 `private`, `slirp4netns`, `ns:path` and  `container:id`.
@@ -1898,7 +1898,7 @@ to the file _~/.config/containers/containers.conf_
 
 </details>
 
-If your system does not have any C compiler installed, you could build pasta inside a container.
+If your system does not have a C compiler installed, you could build pasta inside a container.
 
 <details>
   <summary>To build pasta with a gcc container</summary>
@@ -2156,7 +2156,7 @@ For a complete list of quadlet directives, see the man page
 
 The directive [`Network=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#network) can be specified under the `[Container]` section in a quadlet container unit (file path suffix _.container_)
 
-`Network=` can only be listed one time when using `Network=none`, `Network=pasta:...` or `Network=slirp4netns:....`
+`Network=` can only be specified once when using `Network=none`, `Network=pasta:...` or `Network=slirp4netns:....`
 
 `Network=` can be listed multiple times when specifying custom networks.
 
@@ -2165,14 +2165,14 @@ The directive [`Network=`](https://docs.podman.io/en/latest/markdown/podman-syst
 Recommendation:
 
 Use `Network=none` if you have a container that does not use the network.
-Socket-activated sockets are not affected by `Network=none`
+Socket-activated sockets are not affected by `Network=none`.
 
 A socket-activated web server still works if the web server
 only needs to communicate over the sockets it inherited
 from socket activation.
 
-Rootless quadlet container units will by default
-depend on the unit _podman-user-wait-network-online.service_
+By default, rootless quadlet container units
+depend on the unit _podman-user-wait-network-online.service_.
 
 This dependency is not needed when using `Network=none`.
 Add
@@ -2215,7 +2215,7 @@ Network=mynet3.network
 | Network=mynet | _mynet_ is the network name | |
 | Network=mynet.network | _mynet.network_ is the quadlet filename | :heavy_check_mark: |
 
-Recommendation: Use `Network=mynet.network` syntax. Dependencies are then added automatically:
+Recommendation: Use the `Network=mynet.network` syntax. Dependencies are then added automatically:
 
 ```
 Requires=mynet-network.service
@@ -2226,7 +2226,7 @@ After=mynet-network.service
 
 The directive [`NetworkName=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#networkname) can be specified under the `[Network]` section in a quadlet network unit (file path suffix _.network_)
 
-Set the name of the custom network.
+Sets the name of the custom network.
 
 The default network name given by Podman is `network-$filename`
 
@@ -2236,7 +2236,7 @@ The directive [`Pod=`](https://docs.podman.io/en/latest/markdown/podman-systemd.
 
 All containers in a pod need to have the same UID/GID mapping.
 
-Instead of using `Pod=`, it is often possible to use a custom network instead.
+It is often possible to use a custom network instead of `Pod=`.
 This allows the containers to have different UID/GID mapping.
 
 #### example: convert software architecture from pod to custom network
@@ -2303,22 +2303,22 @@ The directive [`PublishPort=`](https://docs.podman.io/en/latest/markdown/podman-
 
 The directive `PublishPort=` is used for publishing a port on the host. The directive `PublishPort=` can be used together with `Network=pasta`, `Network=slirp4netns` or `Network=mynet.network` (custom network).
 
-Avoid `PublishPort=` if the container supports socket activation. Use socket activation instead because socket activation has better performance and comes with more features.
+Avoid `PublishPort=` if the container supports socket activation. Use socket activation instead, because it has better performance and more features.
 
 If a container does not run in a pod, specify `PublishPort=` under the `[Container]` section.
 
 If a container runs in a pod, specify `PublishPort=` under the `[Pod]` section.
 
-Do not specify `PublishPort=` when using `Network=host`. The directive is then discarded and a warning is printed
+Do not specify `PublishPort=` when using `Network=host`. The directive is then discarded and a warning is printed:
 ```
 $ podman run --rm -p 8080:8080 --network=host docker.io/traefik/whoami -port 8080
 Port mappings have been discarded because "host" network namespace mode does not support them
 2025/11/23 20:31:49 Starting up on port 8080
 ```
 
-Note, containers on a custom network can access each other without using `PublishPort=`
+Note that containers on a custom network can access each other without using `PublishPort=`.
 
-You can avoid using `PublishPort=` if you instead can use the following software architecture:
+You can avoid using `PublishPort=` if you can use the following software architecture instead:
 
 * a socket-activated HTTP reverse proxy that is connected to a custom network
 * backend containers that are connected to the same custom network
@@ -2341,7 +2341,7 @@ If the container user is _root_ (`User=0:0`), then _containerport_ may be any po
 
 If the container user is an unprivileged user (for example `User=1000:1000`), then _containerport_
 must be greater than or equal to the value `ip_unprivileged_port_start` in the container, otherwise
-the container process will get permission denied when trying to bind to the port number _containerport_.
+the container process will get a "permission denied" error when trying to bind to the port number _containerport_.
 
 The value `ip_unprivileged_port_start` in the container is `1024` by default.
 ```
@@ -2514,7 +2514,8 @@ Internal=true
 Options=isolate=strict
 ```
 
-A container connected to an internal custom network can have TCP/UDP sockets listening to the internet
+A container connected to an internal custom network can have listening TCP/UDP
+sockets that accept connections from the internet
 by using _socket activation_ or the quadlet configuration `PublishPort=`.
 Using the quadlet configuration `PublishPort=` does not work if the container
 is connected to only internal networks and `rootless_port_forwarder = "pasta"`
@@ -2532,7 +2533,7 @@ Network=none
 ```
 
 Combining `PublishPort=` with `Network=none` does not work.
-Podman would then write a warning
+Podman then prints the warning:
 
 ```
 Port mappings have been discarded as one of the Host, Container, Pod, and None network modes are in use
@@ -2641,11 +2642,11 @@ Network=none
 ```
 
 `Pull=never` is required because `RestrictAddressFamilies=AF_UNIX AF_NETLINK`
-restricts podman from connecting to container image registries.
+prevents podman from connecting to container image registries.
 
 If podman, conmon, the OCI runtime or the container were compromised due to
-a security vulnerability, an intruder would not have the privileges to use the
-compromised program as a spam bot, because the intruder does not have the privileges to
+a security vulnerability, an intruder could not use the
+compromised program as, for example, a spam bot, because the program would not be allowed to
 create AF_INET and AF_INET6 sockets.
 
 If you set up such a restricted container quadlet, starting the service
@@ -3015,7 +3016,7 @@ Show the destination address of IP packets.
 
 <img src="graphics/proxy.excalidraw.svg" alt="Diagram: socket-activated HTTP reverse proxy accessed from the internet and the host" width="100%" height="100%">
 
-The HTTP reverse proxy container uses _socket activation_. Configure the proxy to proxy traffic to
+The HTTP reverse proxy container uses _socket activation_. Configure the proxy to forward traffic to
 hostnames that are defined by [`ContainerName=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#containername)
 or [`NetworkAlias=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#networkalias).
 Both `ContainerName=` and `NetworkAlias=` values are resolved by the podman internal DNS server (Aardvark-dns)
@@ -3038,7 +3039,7 @@ The HTTP reverse proxy receives incoming connections from the Internet and the h
 To also support connections from containers on the custom network, the proxy creates
 a listening socket on the custom network.
 Add [`NetworkAlias=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#networkalias)
-option to the proxy container for the domains it serves. Starting the proxy on-demand is not possible because
+option to the proxy container for the domains it serves. Starting the proxy on demand is not possible because
 the proxy needs to listen on port 80 on the custom network.
 
 For step-by-step examples, see Example 4 in
@@ -3074,14 +3075,14 @@ see [`--add-host`](https://docs.podman.io/en/latest/markdown/podman-run.1.html#a
 
 ## HTTP reverse proxy examples
 
-Use an HTTP reverse proxy that supports socket activation to get better support for preserved source IP address
-in incoming connections.
+Use an HTTP reverse proxy that supports socket activation to preserve the source IP address
+of incoming connections.
 
 | software | socket activation support | systemd notify support | comment |
 | --       | --                        | --                     | --      |
 | caddy    | :heavy_check_mark:        | :heavy_check_mark:     | |
 | nginx    | :heavy_check_mark:        |                        | Although _socket activation_ works, it is not officially supported by nginx. See feature request https://trac.nginx.org/nginx/ticket/237. |
-| traefik  | :heavy_check_mark:        | :heavy_check_mark:     | Traefik has issues during startup otherwise it works fine after a few seconds. When Traefik starts up Traefik might return HTTP response 404. Traefik sends systemd notify `READY=1` before traefik is ready. See https://github.com/traefik/traefik/issues/7347 |
+| traefik  | :heavy_check_mark:        | :heavy_check_mark:     | Traefik has issues during startup but works fine after a few seconds. During startup, Traefik might return HTTP response 404. Traefik sends the systemd notify message `READY=1` before it is ready. See https://github.com/traefik/traefik/issues/7347 |
 
 See examples:
 
@@ -3177,9 +3178,9 @@ The output should usually be one of
 
 __Symptom__
 
-podman / pasta is currently not prepared for the situation when running containers while traveling with a laptop.
-A wireless network might not always be available while traveling. The network might come and go which
-causes problems like the error message `External interface not usable`
+Podman and pasta do not currently handle the situation where containers are run on a laptop while traveling.
+A wireless network might not always be available while traveling. The network might come and go, which
+causes problems such as the error message `External interface not usable`
 
 ```
 $ podman run --rm alpine echo hello world
@@ -3209,7 +3210,7 @@ Network=none
 DefaultDependencies=no
 ```
 
-Note, that `DefaultDependencies` in the [`[Quadlet]`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#defaultdependencies) section
+Note that `DefaultDependencies` in the [`[Quadlet]`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#defaultdependencies) section
 is not the same as `DefaultDependencies` in the [`[Unit]`](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#DefaultDependencies=) section.
 Setting the value of one of them will not impact the value of the other.
 
@@ -3217,7 +3218,7 @@ __Solution 2__
 
 If network access is needed, add `--network slirp4netns`
 
-__Side note__: Using `--network host` should also work but it is not recommended due to security reasons.
+__Side note__: Using `--network host` should also work but it is not recommended for security reasons.
 
 ## Debugging
 
@@ -3368,7 +3369,7 @@ If you are running an earlier Podman version, you could try to enable it yoursel
 
 Requirement: passt-0^20240821.g1d6142f or newer. That version was released 21 August 2024.
 
-In the example Podman 5.2.1 is used. Earlier Podman versions might work too.
+The example uses Podman 5.2.1. Earlier Podman versions might work too.
 
 The example shows that `--network=pasta:--map-guest-addr=11.11.11.11` allows a container to connect
 to a port on the host's main network interface by connecting to _11.11.11.11_.
@@ -3411,7 +3412,7 @@ in a custom network to connect to the host's main network interface by
 connecting to _11.11.11.11_. The IP address _11.11.11.11_ was chosen arbitrarily.
 
 Requirement: passt-0^20240821.g1d6142f or newer. That version was released 21 August 2024.
-In the example Podman 5.2.1 is used. Earlier Podman versions might work too.
+The example uses Podman 5.2.1. Earlier Podman versions might work too.
 
 1. Create directory
    ```
