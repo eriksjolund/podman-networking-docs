@@ -1,6 +1,6 @@
 # podman-networking-docs
 
-This guide is about how to configure networking when using __rootless Podman__.
+This guide describes how to configure networking for __rootless Podman__.
 
 > [!NOTE]
 > Support for Slirp4netns was removed in Podman 6.0
@@ -39,7 +39,7 @@ are mutually exclusive.
 
 Socket activation can be combined with the other methods.
 
-For example, it is possible to combine __socket activation__ with __pasta + custom network__ to get __source address preserved__ and __native speed__ communication to an HTTP reverse proxy that
+For example, you can combine __socket activation__ with __pasta + custom network__ to get __source address preserved__ and __native speed__ communication to an HTTP reverse proxy that
 is running on a custom network.
 
 ## Source address preserved
@@ -66,7 +66,7 @@ nginx logs the HTTP request as coming from _192.0.2.10_
 192.0.2.10 - - [15/Jun/2023:07:41:18 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.1.1" "-"
 ```
 
-If the source address __is not preserved__, then nginx sees another
+If the source address __is not preserved__, nginx sees another
 source address in the TCP connection.
 For example, if the nginx container is run with __slirp4netns + port_handler=rootlesskit__
 
@@ -85,7 +85,7 @@ nginx logs the HTTP request as coming from _10.0.2.2_
 #### example: socket activation (systemd user service) - source address preserved
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 -------------
 
@@ -150,13 +150,13 @@ This example uses two computers
     ```
     podman logs mynginx 2> /dev/null | grep "GET /"
     ```
-    The output should look something like
+    Example output:
     ```
     192.0.2.10 - - [15/Jun/2023:07:41:18 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.1.1" "-"
     ```
     nginx logged the source address of the TCP connection to be 192.0.2.10 which matches the IP address of _host2.example.com_. Conclusion: the source address was preserved.
 
-__A side-note:__ If the feature request https://trac.nginx.org/nginx/ticket/237 gets implemented, the `Environment="NGINX=3;"` could be removed. This example makes use of the fact that "_nginx includes an undocumented, internal socket-passing mechanism_" quote from https://freedesktop.org/wiki/Software/systemd/DaemonSocketActivation/
+__Side note:__ If the feature request https://trac.nginx.org/nginx/ticket/237 gets implemented, the `Environment="NGINX=3;"` could be removed. This example makes use of the fact that "_nginx includes an undocumented, internal socket-passing mechanism_" quote from https://freedesktop.org/wiki/Software/systemd/DaemonSocketActivation/
 
 -------------
 
@@ -165,7 +165,7 @@ __A side-note:__ If the feature request https://trac.nginx.org/nginx/ticket/237 
 #### example: pasta - source address preserved
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 -------------
 
@@ -219,7 +219,7 @@ This example uses two computers
    ```
    podman logs mynginx 2> /dev/null | grep "GET /"
    ```
-   The output should look something like
+   Example output:
    ```
    192.0.2.10 - - [15/Jun/2023:07:55:03 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.1.1" "-"
    ```
@@ -232,7 +232,7 @@ This example uses two computers
 #### example: pasta + custom network - source address not preserved
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 -------------
 
@@ -262,8 +262,8 @@ In other words, replace step 4 with
    Options=isolate=strict
    ```
 
-At step 9 you will see that the source address __is not preserved__. Instead of 192.0.2.10 (IP address for _host1.example.com_),
-nginx instead logs the IP address 10.89.0.2.
+In step 9, the source address __is not preserved__. nginx logs 10.89.0.2
+instead of 192.0.2.10 (IP address for _host1.example.com_).
 
    ```
    podman logs mynginx 2> /dev/null | grep "GET /"
@@ -280,7 +280,7 @@ nginx instead logs the IP address 10.89.0.2.
 #### example: pasta + custom network + socket activation + libsdsock - source address preserved
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 Status: experimental. (The use of [__libsdsock__](https://github.com/ryancdotorg/libsdsock) in this example makes it experimental)
 
@@ -294,17 +294,14 @@ For example, this Containerfile defines a container image that has a web server 
    ```
 
 Such a container is typically configured with the `PublishPort` instruction in the container unit (for example `PublishPort=8080:8080`).
-Unfortunately, the source address of a TCP connection that the web server sees is not the IP address of the client when using pasta and a custom network.
-In other words, the _source address is not preserved_.
+With pasta and a custom network, the _source address is not preserved_: the web server does not see the IP address of the client.
 
-This shortcoming can be fixed by using the library [__libsdsock__](https://github.com/ryancdotorg/libsdsock).
-If we create a socket unit and let the web server have the library __libsdsock__ preloaded, the curl client source address is preserved.
-
-Note that this approach is rather experimental.
+Fix this by using the library [__libsdsock__](https://github.com/ryancdotorg/libsdsock).
+If you create a socket unit and preload __libsdsock__ in the web server, the client source address is preserved.
 
 1. Create directory _dir_
 
-2. Create the file _dir/Containerfile_ with the contents
+2. Create the file _dir/Containerfile_ containing
    ```
    FROM docker.io/library/fedora as myweb
    RUN dnf -y install python3
@@ -330,13 +327,13 @@ Note that this approach is rather experimental.
    mkdir -p ~/.config/containers/systemd
    mkdir -p ~/.config/systemd/user
    ```
-5. Create the file _~/.config/systemd/user/mynet.network_ with the contents
+5. Create the file _~/.config/systemd/user/mynet.network_ containing
    ```
    [Network]
    Internal=true
    Options=isolate=strict
    ```
-6. Create the file _~/.config/systemd/user/myweb.socket_ with the contents
+6. Create the file _~/.config/systemd/user/myweb.socket_ containing
    ```
    [Socket]
    ListenStream=0.0.0.0:8080
@@ -344,7 +341,7 @@ Note that this approach is rather experimental.
    [Install]
    WantedBy=sockets.target
    ```
-7. Create the file _~/.config/containers/systemd/myweb.container_ with the contents
+7. Create the file _~/.config/containers/systemd/myweb.container_ containing
    ```
    [Unit]
    Requires=myweb.socket
@@ -392,7 +389,7 @@ __result:__ The client source address is preserved.
 #### example: slirp4netns + port_handler=slirp4netns - source address preserved
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 -------------
 
@@ -423,7 +420,7 @@ In other words, replace step 4 with
 #### example: slirp4netns + port_handler=rootlesskit - source address not preserved
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 -------------
 
@@ -447,8 +444,8 @@ In other words, replace step 4 with
    WantedBy=default.target
    ```
 
-At step 9 you will see that the source address __is not preserved__. Instead of 192.0.2.10 (IP address for _host1.example.com_),
-nginx instead logs the IP address 10.0.2.100.
+In step 9, the source address __is not preserved__. nginx logs 10.0.2.100
+instead of 192.0.2.10 (IP address for _host1.example.com_).
 
    ```
    podman logs mynginx 2> /dev/null | grep "GET /"
@@ -465,7 +462,7 @@ nginx instead logs the IP address 10.0.2.100.
 #### example: host - source address preserved
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 -------------
 
@@ -534,7 +531,7 @@ examples
 #### example: socket activation (systemd user service) - bind to specific network device
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 -------------
 
@@ -566,7 +563,7 @@ WantedBy=default.target
 #### example: pasta - bind to specific network device
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 -------------
 
@@ -618,7 +615,7 @@ $ cat /proc/sys/net/ipv4/ip_unprivileged_port_start
 
 To set a new value (for example 443), create
 the file _/etc/sysctl.d/99-mysettings.conf_
-with the contents:
+containing:
 
 ```
 net.ipv4.ip_unprivileged_port_start=443
@@ -660,7 +657,7 @@ enables SO_REUSEPORT for the socket. Multiple socket units can listen on the sam
 #### example: Use `ReusePort=true` to share a port between services
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 Run two caddy static web sites that both listen on TCP/80.
 
@@ -738,7 +735,7 @@ Run two caddy static web sites that both listen on TCP/80.
    ```
    curl localhost:80
    ```
-   The result is non-deterministic. Sometimes app1 will handle the TCP connection, sometimes app2.
+   The result is non-deterministic. Sometimes app1 handles the TCP connection, sometimes app2.
    Here is an example of what it could look like
    ```
    $ curl localhost:80
@@ -802,7 +799,7 @@ Run two caddy static web sites that both listen on TCP/80.
    ```
    curl localhost:80
    ```
-   The result is non-deterministic. Sometimes instance 1 will handle the TCP connection, sometimes instance 2.
+   The result is non-deterministic. Sometimes instance 1 handles the TCP connection, sometimes instance 2.
    Here is an example of what it could look like
    ```
    $ curl localhost:80
@@ -820,7 +817,7 @@ Run two caddy static web sites that both listen on TCP/80.
 ### Alternative 2: Use the same socket unit from multiple services
 
 A systemd socket unit can be used by multiple systemd services.
-The system manager systemd creates one socket() and the services will all inherit the same
+The system manager systemd creates one socket() and all the services inherit the same
 fd. Conceptually, this is similar to multiple threads in a process sharing the same socket.
 However, here there are multiple processes that use the same socket.
 
@@ -874,7 +871,7 @@ determines whether a container can connect to the internet.
 If a container unit does not have any `Network=` line under the `[Container]` section,
 then the container can connect to the internet (because `pasta` is the default value).
 
-If a container unit only has one `Network=` line under the `[Container]` section, then see the following table:
+If a container unit has one `Network=` line under the `[Container]` section, see this table:
 
 | value for `Network=`    | can connect to the internet | comment |
 | --                      |                --           | --      |
@@ -913,7 +910,7 @@ Podman closes the inherited socket, unless either
 * the `podman run` option [`--preserve-fds=1`](https://docs.podman.io/en/latest/markdown/podman-run.1.html#preserve-fds-n) is set
 * the environment variable `LISTEN_FDS=1` is set
 
-For details, see the two following examples
+See the following two examples.
 
 #### example: connect to the internet in Bash before starting Podman
 
@@ -922,7 +919,7 @@ Create and connect a TCP socket in Bash. Use the `podman run` option
 to let the container inherit the connected socket.
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 This example shows how to download the URL http://podman.io with Bash and Podman. Use `--network=host`
 and `--preserve-fds=1`.
@@ -986,7 +983,7 @@ the `[Container]` section and
 the `[Service]` section.
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 Using `RestrictAddressFamilies=` in this example is optional.
 Adding `RestrictAddressFamilies=AF_UNIX AF_NETLINK` under
@@ -1029,10 +1026,10 @@ the `RestrictAddressFamilies=` setting.
    The string `foobar` was arbitrarily chosen.
 
 
-Note that `RestrictAddressFamilies=` is only supported for certain CPU architectures.
+`RestrictAddressFamilies=` is only supported on some CPU architectures.
 For details, see [systemd.exec(5)](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#RestrictAddressFamilies=).
 
-Note that `--preserve-fds` is not used in this example because the socket file descriptor is temporarily stored in the [systemd file descriptor store](https://systemd.io/FILE_DESCRIPTOR_STORE/).
+This example does not need `--preserve-fds` because the socket file descriptor is temporarily stored in the [systemd file descriptor store](https://systemd.io/FILE_DESCRIPTOR_STORE/).
 Podman inherits the socket file descriptor in the same way as file descriptors are inherited when using socket activation or `OpenFile=`. Systemd sets the environment variables `LISTEN_FDS` and `LISTEN_FDNAMES` when executing `podman run`.
 
 ``` mermaid
@@ -1087,7 +1084,7 @@ Add `--network=pasta:--map-gw`
 If the container process connects to the default gateway, pasta redirects that TCP connection to the host's localhost.
 
 <details>
-<summary>Click me</summary>
+<summary>Show example</summary>
 
 1. Start a python web server listening on `127.0.0.1:8080` in the host network namespace
    ```
@@ -1146,7 +1143,7 @@ Alternatively, you could also set the default gateway IP address to `10.0.2.2` b
 If the container process connects to `10.0.2.2`, pasta redirects that TCP connection to the host's localhost.
 
 <details>
-<summary>Click me</summary>
+<summary>Show example</summary>
 
 1. Start a python web server listening on `127.0.0.1:8080` in the host network namespace
    ```
@@ -1178,7 +1175,7 @@ If the container process connects to `10.0.2.2`, pasta redirects that TCP connec
    ```
    network=${network}:--map-gw
    ```
-   Side note: `--map-gw` is actually not a pasta option, see note below.
+   `--map-gw` is not a pasta option (see the note below).
 5. Append option [`--ipv4-only`](https://passt.top/builds/latest/web/passt.1.html)
    ```
    network=${network},--ipv4-only
@@ -1355,7 +1352,7 @@ Requirement: Podman installed on the host
    ```
    $ mkdir $HOME/nginx_conf_d
    ```
-8. Create the file _$HOME/nginx_conf_d/default.conf_ with the contents
+8. Create the file _$HOME/nginx_conf_d/default.conf_ containing
    ```
    server {
        listen 192.168.10.108:8080;
@@ -1401,7 +1398,7 @@ Requirement: Podman installed on the host
 This example shows that `--network slirp4netns` allows a container to connect to a port on the host's main network interface.
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 Run curl to access the web server
 
@@ -1441,7 +1438,7 @@ by connecting to a custom hostname that is set with `--add-host=example.com:host
 The example requires Podman 5.3.0 or later.
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 To connect to  _example.com_, add `--add-host=example.com:host-gateway`
 
@@ -1479,7 +1476,7 @@ Instead of setting a hostname with `--add-host=example.com:host-gateway` you cou
 `/etc/hosts` in the container. The example requires Podman 5.3.0 or later.
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 ```
 $ podman run --rm fedora cat /etc/hosts | grep host.containers.internal
@@ -1551,11 +1548,8 @@ See [Socket activation](https://github.com/containers/podman/blob/main/docs/tuto
 
 Status: experimental
 
-Is it possible to use _socket activation_ when the executable in the container does not support _socket activation_?
-
-Yes, sometimes.
-If the executable in the container is dynamically linked, it might be possible to preload the library [__libsdsock__](https://github.com/ryancdotorg/libsdsock)
-to add support for _socket activation_.
+If the executable in the container does not support _socket activation_, you might be able to add support
+by preloading the library [__libsdsock__](https://github.com/ryancdotorg/libsdsock). The executable must be dynamically linked.
 
 The container unit needs to set the environment variables `LD_PRELOAD` and `LIBSDSOCK_MAP`
 
@@ -1624,24 +1618,24 @@ To show the rootlessNetworkCmd that is configured to be used by default, run
 podman info -f '{{.Host.RootlessNetworkCmd}}'
 ```
 
-If __jq__ is installed on the computer, then the same result is produced with
+If __jq__ is installed, you can also run
 
 ```
 podman info -f json | jq -r .host.rootlessNetworkCmd
 ```
 
-If __podman info__ does not support the field `RootlessNetworkCmd`, then
-you can find out by running
+If __podman info__ does not support the field `RootlessNetworkCmd`,
+run
 
 ```
 podman run -d --rm -p 12345 docker.io/library/alpine sleep 300
 ```
-and checking whether the helper process is `pasta` or `slirp4netns`.
+and check whether the helper process is `pasta` or `slirp4netns`.
 
 For details:
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 1. Set the shell variable `user` to a username that is not in use.
    ```
@@ -1669,17 +1663,17 @@ For details:
    ```
    podman run -d --rm -p 12345 docker.io/library/alpine sleep 300
    ```
-   (12345 is just an arbitrary container port number)
+   (12345 is an arbitrary port number)
 1. Check if there are any pasta processes running as the new user.
    ```
    pgrep -u $USER pasta -l
    ```
-   If the command lists any processes, then pasta is detected as being the default.
+   If the command lists any processes, pasta is the default.
 1. Check if there are any slirp4netns processes running as the new user.
    ```
    pgrep -u $USER slirp4netns -l
    ```
-   If the command lists any processes, then slirp4netns is detected as being the default.
+   If the command lists any processes, slirp4netns is the default.
 1. Exit the shell
    ```
    exit
@@ -1695,10 +1689,10 @@ For details:
 The __podman run__ option [`-p`](https://docs.podman.io/en/latest/markdown/podman-run.1.html#publish-p-ip-hostport-containerport-protocol) (`--publish`) publishes
 a container's port, or a range of ports, to the host.
 
-This example shows that if __podman run__ is given `-p 8080:80`, then podman starts _pasta_ with the argument  `-t 8080-8080:80-80` (which is equivalent to `-t 8080:80`)
+This example shows that if __podman run__ is given `-p 8080:80`, podman starts _pasta_ with the argument  `-t 8080-8080:80-80` (which is equivalent to `-t 8080:80`)
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 1. Run an nginx container and publish container port 80 to host port 8080
    ```
@@ -1712,7 +1706,7 @@ This example shows that if __podman run__ is given `-p 8080:80`, then podman sta
    ```
    curl -s http://localhost:8080 | head -4
    ```
-   The command prints the following output
+   The following output is printed
    ```
    <!DOCTYPE html>
    <html>
@@ -1723,7 +1717,7 @@ This example shows that if __podman run__ is given `-p 8080:80`, then podman sta
    ```
    pgrep -l -a pasta
    ```
-   The command prints the following output
+   The following output is printed
    ```
    851253 /usr/bin/pasta --config-net -t 8080-8080:80-80 --dns-forward 169.254.0.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1004/netns/netns-830a424a-0592-361f-556b-7bef910405cf
    ```
@@ -1740,7 +1734,7 @@ This example shows that if __podman run__ is given `-p 8080:80`, then podman sta
 Although ports are usually published by providing the __podman run__ option  [`-p`](https://docs.podman.io/en/latest/markdown/podman-run.1.html#publish-p-ip-hostport-containerport-protocol) (`--publish`) , this example shows that passing `--network pasta:-t,8080:80` is roughly equivalent to passing `-p 8080:80`
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 1. Run an nginx container and publish container port 80 to host port 8080
    ```
@@ -1754,7 +1748,7 @@ Although ports are usually published by providing the __podman run__ option  [`-
    ```
    curl -s http://localhost:8080 | head -4
    ```
-   The command prints the following output
+   The following output is printed
    ```
    <!DOCTYPE html>
    <html>
@@ -1765,7 +1759,7 @@ Although ports are usually published by providing the __podman run__ option  [`-
    ```
    pgrep -l -a pasta
    ```
-   The command prints the following output
+   The following output is printed
    ```
    851253 /usr/bin/pasta --config-net -t 8088-8088:80-80 --dns-forward 169.254.0.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1004/netns/netns-830a424a-0592-361f-556b-7bef910405cf
    ```
@@ -1785,11 +1779,11 @@ Let pasta check once a second for new listening sockets (TCP or UDP) in the cont
 Use `--network=pasta:-t,auto`
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 1. Create directory _dir_
 
-1. Create the file _dir/Containerfile_ with the contents
+1. Create the file _dir/Containerfile_ containing
    ```
    FROM docker.io/library/fedora
    RUN dnf -y install iproute nmap-ncat
@@ -1806,8 +1800,8 @@ Use `--network=pasta:-t,auto`
               --name test \
               localhost/ncat bash -c "sleep 60 && nc -l 1234 && sleep inf"
    ```
-   The container starts listening on port 1234 after a delay of 60 seconds. The delay
-   is added to demonstrate that pasta will detect that a listening socket is created while
+   The container starts listening on port 1234 after 60 seconds. The delay
+   shows that pasta detects listening sockets that are created while
    the container is running.
 1. Check if the listening TCP port 1234 has been published on the host
    ```
@@ -1815,7 +1809,7 @@ Use `--network=pasta:-t,auto`
    State                   Recv-Q                  Send-Q                                   Local Address:Port                                    Peer Address:Port                  Process
    ```
    __result:__ No
-1. Wait 60 seonds and check again if the listening TCP port 1234 has been published on the host
+1. Wait 60 seconds and check again if the listening TCP port 1234 has been published on the host
    ```
    $ ss -tlnp "sport = 1234"
    State                   Recv-Q                  Send-Q                                   Local Address:Port                                    Peer Address:Port                  Process
@@ -1854,7 +1848,7 @@ For each running pod infra container that is not connected to any custom network
 there is one pasta process.
 A pod infra container is started either explicitly with `podman pod start ...` or
 automatically when a container in the pod is started.
-Note that the pod infra container is not stopped automatically when all containers
+The pod infra container is not stopped automatically when all containers
 in the pod have been stopped.
 
 For each container that is not in a pod and not connected to any custom network,
@@ -2144,8 +2138,7 @@ To create systemd services that run podman, write quadlet files.
 
 For an introduction to quadlets, see
 https://github.com/eriksjolund/podman-quadlet-docs
-(The document is currently work-in-progress. It is quite small but will hopefully
-be expanded in the future)
+(work in progress)
 
 ## quadlet directives
 
@@ -2242,7 +2235,7 @@ This allows the containers to have different UID/GID mapping.
 #### example: convert software architecture from pod to custom network
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 TODO: work-in-progress
 
@@ -2316,7 +2309,7 @@ Port mappings have been discarded because "host" network namespace mode does not
 2025/11/23 20:31:49 Starting up on port 8080
 ```
 
-Note that containers on a custom network can access each other without using `PublishPort=`.
+Containers on a custom network can access each other without `PublishPort=`.
 
 You can avoid using `PublishPort=` if you can use the following software architecture instead:
 
@@ -2325,7 +2318,7 @@ You can avoid using `PublishPort=` if you can use the following software archite
 
 See also [HTTP reverse proxy](#http-reverse-proxy)
 
-Using `PublishPort=` will fail if any of the port numbers are too low.
+`PublishPort=` fails if any of the port numbers are too low.
 
 PublishPort=_hostport_:_containerport_
 
@@ -2337,11 +2330,11 @@ $ cat /proc/sys/net/ipv4/ip_unprivileged_port_start
 1024
 ```
 
-If the container user is _root_ (`User=0:0`), then _containerport_ may be any port number.
+If the container user is _root_ (`User=0:0`), _containerport_ can be any port number.
 
-If the container user is an unprivileged user (for example `User=1000:1000`), then _containerport_
+If the container user is an unprivileged user (for example `User=1000:1000`), _containerport_
 must be greater than or equal to the value `ip_unprivileged_port_start` in the container, otherwise
-the container process will get a "permission denied" error when trying to bind to the port number _containerport_.
+the container process gets a "permission denied" error when trying to bind to the port number _containerport_.
 
 The value `ip_unprivileged_port_start` in the container is `1024` by default.
 ```
@@ -2392,7 +2385,7 @@ for different `isolate` values.
 
 The information in the preceding table can be demonstrated by the following steps:
 
-<details><summary>Click me</summary>
+<details><summary>Show example</summary>
 
 1. Create file `test.bash` containing
    ```
@@ -2458,7 +2451,7 @@ podman run --rm --network net1 --network net2 docker.io/library/nginx
 #### example: nginx container connected to two networks using quadlets
 
 <details>
-<summary>Click me</summary>
+<summary>Show example</summary>
 
 1. Create file `$HOME/.config/containers/systemd/net1.network` containing
    ```
@@ -2540,15 +2533,15 @@ Port mappings have been discarded as one of the Host, Container, Pod, and None n
 ```
 
 Socket-activated sockets are not affected by `Network=none`.
-In other words, it is possible to run a socket-activated web server
-container configured with `Network=none`.
+For example, you can run a socket-activated web server
+container with `Network=none`.
 
 See the blog post [_How to limit container privilege with socket activation_](https://www.redhat.com/sysadmin/socket-activation-podman)
 
 #### example: use `Network=none` to restrict Caddy web server
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 1. Create file `$HOME/Caddyfile` containing
    ```
@@ -2600,7 +2593,7 @@ See the blog post [_How to limit container privilege with socket activation_](ht
    ```
    curl -s http://localhost:8080
    ```
-   The command prints the following output
+   The following output is printed
    ```
    Hello world
    ```
@@ -2627,7 +2620,7 @@ stateDiagram-v2
     s2 --> container: socket inherited via exec
 ```
 
-It is possible to restrict podman, conmon, the OCI runtime and the container from
+You can prevent podman, conmon, the OCI runtime and the container from
 creating AF_INET and AF_INET6 sockets by setting `RestrictAddressFamilies=AF_UNIX AF_NETLINK`
 under the `[Service]` section in the container quadlet.
 
@@ -2671,7 +2664,7 @@ Podman uses the commands `/usr/bin/newuidmap` and  `/usr/bin/newgidmap` to set u
 the user namespace. Podman needs to do this once per session
 before any container can be started.
 
-As a workaround set up an extra systemd service that creates
+As a workaround, set up an extra systemd service that creates
 the podman user namespace with the command `/usr/bin/podman unshare /bin/true`
 
 ```
@@ -2707,7 +2700,7 @@ to [_example: use Network=none to restrict Caddy web server_](#example-use-netwo
 but adds even more restrictions.
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 1. Create file `$HOME/Caddyfile` containing
    ```
@@ -2782,20 +2775,20 @@ but adds even more restrictions.
    ```
    curl -s http://localhost:8080
    ```
-   The command prints the following output
+   The following output is printed
    ```
    Hello world
    ```
 
-Note that `runc` is used in the example because of this configuration line in the file `caddy.container`
+The example uses `runc` because of this line in `caddy.container`:
 
 ```
    GlobalArgs=--runtime=runc
 ```
 
-The example also works with `crun` 1.23 or later. In fact, the example should also work with
-older crun versions between 1.5 and 1.16.1. (crun 1.17 introduced a regression bug that
-was fixed in crun 1.23).
+The example also works with `crun` 1.23 or later, and should work with
+crun 1.5 to 1.16.1. (crun 1.17 introduced a regression that
+was fixed in crun 1.23)
 
 </details>
 
@@ -2824,13 +2817,13 @@ Requirements:
 The command `nft` needs to be installed on the host.
 
 <details>
-<summary>Click me</summary>
+<summary>Show example</summary>
 
 1. Check that the executable `/usr/bin/nft` from nftables is available on the host
    ```
    ls /usr/bin/nft
    ```
-   The following output is expected
+   The following output is printed
    ```
    /usr/bin/nft
    ```
@@ -2854,9 +2847,8 @@ The command `nft` needs to be installed on the host.
      "stages": ["createContainer"]
    }
    ```
-   The filename `foobar.json` and the path
-   `/home/test/configure-firewall.bash` were arbitrarily chosen.
-   The strings `myannotation` and `yes` were arbitrarily chosen.
+   The filename `foobar.json`, the path `/home/test/configure-firewall.bash`
+   and the strings `myannotation` and `yes` were chosen arbitrarily.
 4. Create file `/home/test/configure-firewall.bash` containing
    ```
    #!/bin/bash
@@ -2884,7 +2876,7 @@ The command `nft` needs to be installed on the host.
        docker.io/library/fedora \
        bash -c "curl -sS --connect-timeout 3 http://podman.io | head -1"
    ```
-   The command fails and the following error is printed
+   The command fails with the error:
    ```
    curl: (28) Connection timed out after 3000 millisecond
    ```
@@ -2898,7 +2890,7 @@ The command `nft` needs to be installed on the host.
        docker.io/library/fedora \
        bash -c "curl -sS --connect-timeout 3 https://podman.io | head -1"
    ```
-   The command succeeds and the following output is printed
+   The command succeeds. The following output is printed
    ```
    <!doctype html>
    ```
@@ -2941,7 +2933,7 @@ Build tshark container image
    ```
    mkdir ctr
    ```
-1. Create the file _ctr/Containerfile_ with the contents
+1. Create the file _ctr/Containerfile_ containing
    ```
    FROM docker.io/library/fedora
    RUN dnf install -y tshark && dnf clean all
@@ -2968,7 +2960,7 @@ Show HTTP host and HTTP method in HTTP requests
           -e http.request.method \
           -Y http | sort -u
    ```
-   The command prints the following output
+   The following output is printed
    ```
         
    podman.io    GET
@@ -2989,7 +2981,7 @@ Show the destination address of IP packets.
           -T fields \
           -e ip.dst | sort -u
    ```
-   The command prints the following output
+   The following output is printed
    ```
    
    10.0.2.15
@@ -3000,7 +2992,7 @@ Show the destination address of IP packets.
    ```
    host -t a podman.io
    ```
-   The command prints the following output
+   The following output is printed
    ```
    podman.io has address 185.199.110.153
    podman.io has address 185.199.111.153
@@ -3114,7 +3106,7 @@ There is a GitHub feature request for adding the functionality:
 
 * https://github.com/systemd/systemd/issues/3312
 
-As a workaround create a _systemd user service_ that runs `sh -c 'until systemctl is-active network-online.target; do sleep 0.5; done'`
+As a workaround, create a _systemd user service_ that runs `sh -c 'until systemctl is-active network-online.target; do sleep 0.5; done'`
 
 Alternative 1:
 
@@ -3155,7 +3147,7 @@ For older Podman versions follow these steps:
    systemctl --user enable podman-user-wait-network-online.service
    ```
 
-The systemd user service _podman-user-wait-network-online.service_ will be in the _activating_ state until the systemd system service _network-online.target_ is active.
+The systemd user service _podman-user-wait-network-online.service_ stays in the _activating_ state until the systemd system service _network-online.target_ is active.
 
 To show the current state of the systemd user service _podman-user-wait-network-online.service_, run the command
 
@@ -3198,7 +3190,7 @@ $ podman run --rm --network none alpine echo hello world
 hello world
 ```
 
-When running as systemd service, also add `DefaultDependencies=no` in the `[Quadlet]` section to avoid
+When running as a systemd service, also add `DefaultDependencies=no` in the `[Quadlet]` section to avoid
 waiting for the network to be available when the service is started.
 
 ```
@@ -3212,7 +3204,7 @@ DefaultDependencies=no
 
 Note that `DefaultDependencies` in the [`[Quadlet]`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#defaultdependencies) section
 is not the same as `DefaultDependencies` in the [`[Unit]`](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#DefaultDependencies=) section.
-Setting the value of one of them will not impact the value of the other.
+Setting one does not affect the other.
 
 __Solution 2__
 
@@ -3222,7 +3214,7 @@ __Side note__: Using `--network host` should also work but it is not recommended
 
 ## Debugging
 
-It's possible to enable debug information from Pasta and Aardvark-dns.
+You can enable debug logging for pasta and Aardvark-dns.
 
 ### Enable debug logging from Pasta
 
@@ -3254,7 +3246,7 @@ pasta_options = ["--log-file", "/home/test/pasta.log",
                     "--pcap", "/home/test/pasta.pcap",
                     "--trace"]
    ```
-   (Adjust the above paths for your system)
+   (Adjust the paths for your system)
 3. Stop all your containers and all your pasta processes. (Rebooting your computer is
    an alternative)
 4. Start your containers again
@@ -3359,7 +3351,7 @@ to support debug logging. Create a wrapper script that sets the environment vari
 Documentation relevant to Podman 5.2.2 and earlier versions
 
 <details>
-  <summary>Click me</summary>
+  <summary>Show example</summary>
 
 ### About the pasta option __--map-guest-addr__
 
