@@ -23,7 +23,7 @@ Listening TCP/UDP sockets
 | slirp4netns + port_handler=rootlesskit | | | | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) |
 | host | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) |
 
-Support for source address preserved for pasta + custom network is under development (see [PR 28478](https://github.com/containers/podman/pull/28478)).
+Support for preserving the source address with pasta + custom network is under development (see [PR 28478](https://github.com/containers/podman/pull/28478)).
 
 ## Valid method combinations
 
@@ -503,7 +503,7 @@ In other words, replace step 4 with
 | slirp4netns + port_handler=rootlesskit | |
 | host | :heavy_check_mark: |
 
-Best performance has
+The best performance is achieved with
 
 * socket activation (systemd user service)
 * socket activation (systemd system service)
@@ -739,7 +739,7 @@ Run two caddy static web sites that both listen on TCP/80.
    curl localhost:80
    ```
    The result is non-deterministic. Sometimes app1 will handle the TCP connection, sometimes app2.
-   Here is an example how it could look like
+   Here is an example of what it could look like
    ```
    $ curl localhost:80
    Hello from app1
@@ -752,7 +752,7 @@ Run two caddy static web sites that both listen on TCP/80.
    ```
 
 > [!TIP]
-> This example also be written with quadlet template files and an environment variable
+> This example can also be written with quadlet template files and an environment variable
 > to reduce repetition of information in the files.
 > https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#template-files
 
@@ -803,7 +803,7 @@ Run two caddy static web sites that both listen on TCP/80.
    curl localhost:80
    ```
    The result is non-deterministic. Sometimes instance 1 will handle the TCP connection, sometimes instance 2.
-   Here is an example how it could look like
+   Here is an example of what it could look like
    ```
    $ curl localhost:80
    Hello from app 1
@@ -1511,7 +1511,7 @@ Compose directive and [podman compose](https://docs.podman.io/en/latest/markdown
 man page.
 
 > [!TIP]
-> Use quadlet files instead of Compose files. Quadlets provides better systemd integration.
+> Use quadlet files instead of Compose files. Quadlets provide better systemd integration.
 > Socket activation is for example supported when using quadlets but not when using docker compose.
 > Use [podlet](https://github.com/containers/podlet) to convert a Compose file to quadlet files.
 
@@ -1531,7 +1531,7 @@ https://github.com/eriksjolund/podman-OpenFile
 
 ## Socket activation (systemd user service)
 
-This method can only be used for container images that has software that supports socket activation.
+This method can only be used for container images that have software that supports socket activation.
 
 Socket activation of a systemd user service is set up by creating two files
 
@@ -1569,7 +1569,7 @@ See [example: pasta + custom network + socket activation + libsdsock - source ad
 
 ## Socket activation (systemd system service with `User=`)
 
-Systemd system service (`User=`) and socket activation makes it possible for rootless Podman to use privileged ports.
+Systemd system service (`User=`) and socket activation make it possible for rootless Podman to use privileged ports.
 
 For details of how to use socket-activated nginx, see for instance
 Example 3, Example 4, Example 5, Example 6 in the repo https://github.com/eriksjolund/podman-nginx-socket-activation
@@ -1835,7 +1835,7 @@ __Side note__: Pasta does not publish TCP ports below [ip_unprivileged_port_star
 
 ### Number of Pasta processes
 
-The number of Pasta processes can be useful information, because using such _containers.conf_ configuration:
+The number of Pasta processes can be useful information, because a _containers.conf_ configuration such as this:
 
 ```
 [network]
@@ -1843,7 +1843,7 @@ pasta_options = ["--log-file", "/home/test/pasta.log",
                  "--pcap", "/home/test/pasta.pcap",
                  "--trace"]
 ```
-will not work as expected if there are more than one pasta process running.
+will not work as expected if there is more than one pasta process running.
 For details, see [section _Enable debug logging from Pasta_](#enable-debug-logging-from-pasta).
 
 If there is any running container or pod connected to any custom network,
@@ -2234,7 +2234,7 @@ The default network name given by Podman is `network-$filename`
 
 The directive [`Pod=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#pod) can be specified under the `[Container]` section in a quadlet container unit (file path suffix _.container_)
 
-All containers in a pod needs to have the same UID/GID mapping.
+All containers in a pod need to have the same UID/GID mapping.
 
 Instead of using `Pod=`, it is often possible to use a custom network instead.
 This allows the containers to have different UID/GID mapping.
@@ -2329,7 +2329,7 @@ Using `PublishPort=` will fail if any of the port numbers are too low.
 
 PublishPort=_hostport_:_containerport_
 
-_hostport_ needs to be greater or equal than the value `ip_unprivileged_port_start` on the host,
+_hostport_ needs to be greater than or equal to the value `ip_unprivileged_port_start` on the host,
 otherwise pasta (or slirp4netns) fails to bind to _hostport_.
 
 ```
@@ -2340,7 +2340,7 @@ $ cat /proc/sys/net/ipv4/ip_unprivileged_port_start
 If the container user is _root_ (`User=0:0`), then _containerport_ may be any port number.
 
 If the container user is an unprivileged user (for example `User=1000:1000`), then _containerport_
-must be greater or equal than the value `ip_unprivileged_port_start` in the container, otherwise
+must be greater than or equal to the value `ip_unprivileged_port_start` in the container, otherwise
 the container process will get permission denied when trying to bind to the port number _containerport_.
 
 The value `ip_unprivileged_port_start` in the container is `1024` by default.
@@ -2492,7 +2492,7 @@ podman run --rm --network net1 --network net2 docker.io/library/nginx
 
 ## Internal custom network
 
-To prevent containers on a custom network to connect to the internet,
+To prevent containers on a custom network from connecting to the internet,
 add `--internal` to `podman network create`.
 
 For example
@@ -2643,12 +2643,12 @@ Network=none
 `Pull=never` is required because `RestrictAddressFamilies=AF_UNIX AF_NETLINK`
 restricts podman from connecting to container image registries.
 
-If podman, conmon, the OCI runtime or the container would be compromised due to
+If podman, conmon, the OCI runtime or the container were compromised due to
 a security vulnerability, an intruder would not have the privileges to use the
 compromised program as a spam bot, because the intruder does not have the privileges to
 create AF_INET and AF_INET6 sockets.
 
-If you would set up a such a restricted container quadlet, starting service
+If you set up such a restricted container quadlet, starting the service
 might fail with the error message
 ```
 newuidmap: write to uid_map failed: Operation not permitted
@@ -3049,7 +3049,7 @@ in [podman-traefik-socket-activation](https://github.com/eriksjolund/podman-trae
 
 <img src="graphics/proxy-host-gateway.excalidraw.svg" alt="Diagram: containers on the custom network reach the socket-activated HTTP reverse proxy via AddHost= and host-gateway" width="100%" height="100%">
 
-The HTTP reverse proxy receives incoming from the Internet, the host and the custom network on the socket-activated socket.
+The HTTP reverse proxy receives incoming connections from the Internet, the host and the custom network on the socket-activated socket.
 Add [`AddHost=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#addhost) option
 with the special value `host-gateway` to containers on the custom network that need to connect to the proxy.
 
@@ -3124,7 +3124,7 @@ $ grep ExecStart= /usr/lib/systemd/user/podman-user-wait-network-online.service
 ExecStart=sh -c 'until systemctl is-active network-online.target; do sleep 0.5; done'
 ```
 
-Dependencies for that service is added by default by the quadlet generator (`/usr/lib/systemd/user-generators/podman-user-generator`)
+Dependencies for that service are added by default by the quadlet generator (`/usr/lib/systemd/user-generators/podman-user-generator`)
 when it generates systemd user services from user container units.
 
 Alternative 2:
@@ -3439,7 +3439,7 @@ In the example Podman 5.2.1 is used. Earlier Podman versions might work too.
    pasta_options = ["--map-guest-addr","11.11.11.11"]
    ```
    The IP address _11.11.11.11_ was chosen arbitrarily. Remember the IP address because it can
-   be used to for connecting to ports listening on the host's main network interface.
+   be used for connecting to ports listening on the host's main network interface.
 5. Create a custom network
    ```
    podman network create --opt=isolate=strict mynet
