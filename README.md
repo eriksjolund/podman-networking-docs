@@ -1139,7 +1139,7 @@ If the container process connects to the default gateway, pasta redirects that T
 
 In the previous example, the default gateway IP address was used.
 Alternatively, you could also set the default gateway IP address to `10.0.2.2` by adding
-`--network=pasta:--map-gw,--ipv4-only,-a,10.0.2.0,-n,24,-g,10.0.2.2`
+`--network=pasta:--map-gw,--ipv4-only,-a,10.0.2.100,-n,24,-g,10.0.2.2`
 
 If the container process connects to `10.0.2.2`, pasta redirects that TCP connection to the host's localhost.
 
@@ -1181,9 +1181,9 @@ If the container process connects to `10.0.2.2`, pasta redirects that TCP connec
    ```
    network=${network},--ipv4-only
    ```
-6. Append option [`--address`](https://passt.top/builds/latest/web/passt.1.html#a)
+6. Append option [`--address`](https://passt.top/builds/latest/web/passt.1.html#a) to set the container IP address
    ```
-   network=${network},--address,10.0.2.0
+   network=${network},--address,10.0.2.100
    ```
 7. Append option [`--netmask`](https://passt.top/builds/latest/web/passt.1.html#n)
    ```
