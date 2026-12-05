@@ -11,7 +11,7 @@ __Solution:__ Use Pasta instead.
 
 ## Overview
 
-Listening TCP/UDP sockets
+Methods for listening TCP/UDP sockets:
 
 | method | source address preserved | native performance | support for binding to specific network device | minimum port number |
 |-|-|-|-|-|
@@ -589,7 +589,7 @@ For example the file _/home/test/.config/containers/systemd/nginx.container_ con
    WantedBy=default.target
    ```
 
-If you want to publish an UDP port instead of a TCP port, replace `-t` with `-u` above.
+If you want to publish a UDP port instead of a TCP port, replace `-t` with `-u` above.
 
 __Side note 1:__ The quadlet configuration directive `PublishPort=` is not used.
 The port is in this example published by specifying the pasta `-t` option.
@@ -641,7 +641,7 @@ section [_Socket activation (systemd system service with User=)_](#socket-activa
 Using the same port from multiple services can be useful for
 
 * zero downtime deployment (upgrading without interruption)
-* loadbalancing
+* load balancing
 
 There are two alternatives.
 
@@ -733,21 +733,21 @@ Run two caddy static web sites that both listen on TCP/80.
    systemctl --user start app2.socket
    ```
 10. Run curl multiple times
-   ```
-   curl localhost:80
-   ```
-   The result is non-deterministic. Sometimes app1 handles the TCP connection, sometimes app2.
-   Here is an example of what it could look like
-   ```
-   $ curl localhost:80
-   Hello from app 1
-   $ curl localhost:80
-   Hello from app 1
-   $ curl localhost:80
-   Hello from app 2
-   $ curl localhost:80
-   Hello from app 1
-   ```
+    ```
+    curl localhost:80
+    ```
+    The result is non-deterministic. Sometimes app1 handles the TCP connection, sometimes app2.
+    Here is an example of what it could look like
+    ```
+    $ curl localhost:80
+    Hello from app 1
+    $ curl localhost:80
+    Hello from app 1
+    $ curl localhost:80
+    Hello from app 2
+    $ curl localhost:80
+    Hello from app 1
+    ```
 
 > [!TIP]
 > This example can also be written with quadlet template files and an environment variable
@@ -1256,8 +1256,8 @@ podman run --rm \
 
 > [!WARNING]
 > The client in the container connects to `127.0.0.1`. The server on the host
-will see the TCP connection as coming from address `127.0.0.1`. This is a security risk if the
-client or server software trusts localhost (`127.0.0.1`) connections in some way.
+> will see the TCP connection as coming from address `127.0.0.1`. This is a security risk if the
+> client or server software trusts localhost (`127.0.0.1`) connections in some way.
 
 See also [comment](https://archives.passt.top/passt-user/20251221114722.2a613e94@elisabeth/) about `--tcp-ns` by a pasta developer on the passt-user mailing list.
 
@@ -1275,7 +1275,7 @@ listens on the host's main network interface.
 
 | method | outbound TCP/UDP connection to the host's main network interface | comment |
 |-|-|-|
-| pasta | :heavy_check_mark: | Connect to _host.containers.internal_ or _host.docker.internal_ or a hostname set with `--add-host=example.com:host-gateway`. Requires podman 5.3.0. For earlier Podman versions, try to set pasta option `--map-guest-addr` (see [Documentation relevant to older Podman versions](#documentation-relevant-to-older-podman-versions)) |
+| pasta | :heavy_check_mark: | Connect to _host.containers.internal_ or _host.docker.internal_ or a hostname set with `--add-host=example.com:host-gateway`. Requires Podman 5.3.0 or later. For earlier Podman versions, try to set pasta option `--map-guest-addr` (see [Documentation relevant to older Podman versions](#documentation-relevant-to-older-podman-versions)) |
 | slirp4netns | :heavy_check_mark: | |
 | host | :heavy_check_mark: | |
 
@@ -1611,7 +1611,7 @@ See also the pasta web page https://passt.top/
 
 ### Show the default rootlessNetworkCmd
 
-Pasta is the default rootlessNetworkCmd since Podman 5.0.0 (released March 2024).
+Pasta has been the default rootlessNetworkCmd since Podman 5.0.0 (released March 2024).
 
 To show the rootlessNetworkCmd that is configured to be used by default, run
 
@@ -1722,7 +1722,7 @@ This example shows that if __podman run__ is given `-p 8080:80`, podman starts _
    ```
    851253 /usr/bin/pasta --config-net -t 8080-8080:80-80 --dns-forward 169.254.0.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1004/netns/netns-830a424a-0592-361f-556b-7bef910405cf
    ```
-   __result__: pasta was started with the option `-t 8080-8080:80-80` which is equivalent with `-t 8080:80`
+   __result__: pasta was started with the option `-t 8080-8080:80-80` which is equivalent to `-t 8080:80`
 4. Remove container
    ```
    podman container rm -t0 -f test
@@ -1764,7 +1764,7 @@ Although ports are usually published by providing the __podman run__ option  [`-
    ```
    851253 /usr/bin/pasta --config-net -t 8080-8080:80-80 --dns-forward 169.254.0.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1004/netns/netns-830a424a-0592-361f-556b-7bef910405cf
    ```
-   __result__: pasta was started with the option `-t 8080-8080:80-80` which is equivalent with `-t 8080:80`
+   __result__: pasta was started with the option `-t 8080-8080:80-80` which is equivalent to `-t 8080:80`
 4. Remove container
    ```
    podman container rm -t0 -f test
@@ -2065,7 +2065,7 @@ See the [`--network`](https://docs.podman.io/en/latest/markdown/podman-run.1.htm
 * TCP/UDP sockets bound to localhost on the host system
 
 SELinux does not allow containers to access abstract Unix sockets on the host.
-To allow access for such containers, pass ```--security-opt label=disable --network=host```
+To allow access for such containers, pass `--security-opt label=disable --network=host`
 
 For details, see [podman run man page](https://docs.podman.io/en/latest/markdown/podman-run.1.html#network-mode-net)
 
@@ -2364,7 +2364,7 @@ podman network create --opt=isolate=strict mynet
 ```
 
 The other alternatives `isolate=true` and `isolate=false`
-provide less isolation than `isolate=strict`. For podman 6.0 and later,
+provide less isolation than `isolate=strict`. For Podman 6.0 and later,
 the default value is `isolate=strict`.
 
 The following table shows allowed traffic between two custom networks
@@ -2784,7 +2784,7 @@ but adds even more restrictions.
 The example uses `runc` because of this line in `caddy.container`:
 
 ```
-   GlobalArgs=--runtime=runc
+GlobalArgs=--runtime=runc
 ```
 
 The example also works with `crun` 1.23 or later, and should work with
@@ -3129,21 +3129,21 @@ For older Podman versions follow these steps:
    ```
    mkdir -p ~/.config/systemd/user/
    ```
-1. Create the file _~/.config/systemd/user/podman-user-wait-network-online.service_
+2. Create the file _~/.config/systemd/user/podman-user-wait-network-online.service_
    ```
    curl -o ~/.config/systemd/user/podman-user-wait-network-online.service \
      -Ls https://raw.githubusercontent.com/containers/podman/refs/heads/main/contrib/systemd/user/podman-user-wait-network-online.service
    ```
-2. Add the following lines to the existing file _~/.config/containers/systemd/example.container_ under the `[Unit]` section
+3. Add the following lines to the existing file _~/.config/containers/systemd/example.container_ under the `[Unit]` section
    ```
    Wants=podman-user-wait-network-online.service
    After=podman-user-wait-network-online.service
    ```
-3. Reload the systemd user manager
+4. Reload the systemd user manager
    ```
    systemctl --user daemon-reload
    ```
-4. Enable _podman-user-wait-network-online.service_
+5. Enable _podman-user-wait-network-online.service_
    ```
    systemctl --user enable podman-user-wait-network-online.service
    ```
