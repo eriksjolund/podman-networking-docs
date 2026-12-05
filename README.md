@@ -263,7 +263,7 @@ In other words, replace step 4 with
    ```
 
 In step 9, the source address __is not preserved__. nginx logs 10.89.0.2
-instead of 192.0.2.10 (IP address for _host1.example.com_).
+instead of 192.0.2.10 (IP address for _host2.example.com_).
 
    ```
    podman logs mynginx 2> /dev/null | grep "GET /"
@@ -327,7 +327,7 @@ If you create a socket unit and preload __libsdsock__ in the web server, the cli
    mkdir -p ~/.config/containers/systemd
    mkdir -p ~/.config/systemd/user
    ```
-5. Create the file _~/.config/systemd/user/mynet.network_ containing
+5. Create the file _~/.config/containers/systemd/mynet.network_ containing
    ```
    [Network]
    Internal=true
@@ -445,7 +445,7 @@ In other words, replace step 4 with
    ```
 
 In step 9, the source address __is not preserved__. nginx logs 10.0.2.100
-instead of 192.0.2.10 (IP address for _host1.example.com_).
+instead of 192.0.2.10 (IP address for _host2.example.com_).
 
    ```
    podman logs mynginx 2> /dev/null | grep "GET /"
@@ -496,6 +496,7 @@ In other words, replace step 4 with
 | socket activation (systemd user service) | :heavy_check_mark: |
 | socket activation (systemd system service) | :heavy_check_mark: |
 | pasta | |
+| pasta + custom network | |
 | slirp4netns + port_handler=slirp4netns | |
 | slirp4netns + port_handler=rootlesskit | |
 | host | :heavy_check_mark: |
@@ -719,7 +720,7 @@ Run two caddy static web sites that both listen on TCP/80.
    Notify=true
    Volume=%h/Caddyfile.app2:/etc/caddy/Caddyfile:Z
    ```
-7. Reload the system manager configuration
+7. Reload the systemd user manager
    ```
    systemctl --user daemon-reload
    ```
@@ -739,13 +740,13 @@ Run two caddy static web sites that both listen on TCP/80.
    Here is an example of what it could look like
    ```
    $ curl localhost:80
-   Hello from app1
+   Hello from app 1
    $ curl localhost:80
-   Hello from app1
+   Hello from app 1
    $ curl localhost:80
-   Hello from app2
+   Hello from app 2
    $ curl localhost:80
-   Hello from app1
+   Hello from app 1
    ```
 
 > [!TIP]
@@ -1761,9 +1762,9 @@ Although ports are usually published by providing the __podman run__ option  [`-
    ```
    The following output is printed
    ```
-   851253 /usr/bin/pasta --config-net -t 8088-8088:80-80 --dns-forward 169.254.0.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1004/netns/netns-830a424a-0592-361f-556b-7bef910405cf
+   851253 /usr/bin/pasta --config-net -t 8080-8080:80-80 --dns-forward 169.254.0.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1004/netns/netns-830a424a-0592-361f-556b-7bef910405cf
    ```
-   __result__: pasta was started with the option `-t 8088-8088:80-80` which is equivalent with `-t 8088:80`
+   __result__: pasta was started with the option `-t 8080-8080:80-80` which is equivalent with `-t 8080:80`
 4. Remove container
    ```
    podman container rm -t0 -f test
@@ -2221,7 +2222,7 @@ The directive [`NetworkName=`](https://docs.podman.io/en/latest/markdown/podman-
 
 Sets the name of the custom network.
 
-The default network name given by Podman is `network-$filename`
+The default network name given by Podman is `systemd-$filename`
 
 ## `Pod=`
 
@@ -2878,7 +2879,7 @@ The command `nft` needs to be installed on the host.
    ```
    The command fails with the error:
    ```
-   curl: (28) Connection timed out after 3000 millisecond
+   curl: (28) Connection timed out after 3000 milliseconds
    ```
 7. Run curl command to download https://podman.io
    ```
@@ -3147,7 +3148,7 @@ For older Podman versions follow these steps:
    systemctl --user enable podman-user-wait-network-online.service
    ```
 
-The systemd user service _podman-user-wait-network-online.service_ stays in the _activating_ state until the systemd system service _network-online.target_ is active.
+The systemd user service _podman-user-wait-network-online.service_ stays in the _activating_ state until the systemd system target _network-online.target_ is active.
 
 To show the current state of the systemd user service _podman-user-wait-network-online.service_, run the command
 
@@ -3208,7 +3209,8 @@ Setting one does not affect the other.
 
 __Solution 2__
 
-If network access is needed, add `--network slirp4netns`
+If network access is needed and you use Podman 5.x or earlier, add `--network slirp4netns`
+(Podman 6.0 removed support for slirp4netns).
 
 __Side note__: Using `--network host` should also work but it is not recommended for security reasons.
 
@@ -3326,7 +3328,7 @@ to support debug logging. Create a wrapper script that sets the environment vari
    Image=docker.io/traefik/whoami
    Network=mynet.network
    ```
-4. Reload the system manager
+4. Reload the systemd user manager
    ```
    systemctl --user daemon-reload
    ```
