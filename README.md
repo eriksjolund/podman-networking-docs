@@ -261,9 +261,9 @@ Follow the same steps as
 but replace `Network=pasta` with `Network=mynet.network`. Create the network unit
 file `mynet.network` that defines a custom network. (_mynet_ is an arbitrarily chosen name)
 
-In other words, replace step 4 with
+In other words, replace step 6 with
 
-4. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
+6. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
    ```
    [Container]
    Image=ghcr.io/nginx/nginx-unprivileged:latest
@@ -280,7 +280,7 @@ In other words, replace step 4 with
    Options=isolate=strict
    ```
 
-In step 9, the source address __is not preserved__. nginx logs 10.89.0.2
+In step 11, the source address __is not preserved__. nginx logs 10.89.0.2
 instead of 192.0.2.10 (IP address for _host2.example.com_).
 
    ```
@@ -417,9 +417,9 @@ Follow the same steps as
 
 but replace `Network=pasta` with `Network=slirp4netns:port_handler=slirp4netns`.
 
-In other words, replace step 4 with
+In other words, replace step 6 with
 
-4. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
+6. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
    ```
    [Container]
    Image=ghcr.io/nginx/nginx-unprivileged:latest
@@ -448,9 +448,9 @@ Follow the same steps as
 
 but replace `Network=pasta` with `Network=slirp4netns:port_handler=rootlesskit`.
 
-In other words, replace step 4 with
+In other words, replace step 6 with
 
-4. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
+6. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
    ```
    [Container]
    Image=ghcr.io/nginx/nginx-unprivileged:latest
@@ -462,7 +462,7 @@ In other words, replace step 4 with
    WantedBy=default.target
    ```
 
-In step 9, the source address __is not preserved__. nginx logs 10.0.2.100
+In step 11, the source address __is not preserved__. nginx logs 10.0.2.100
 instead of 192.0.2.10 (IP address for _host2.example.com_).
 
    ```
@@ -490,9 +490,9 @@ Follow the same steps as
 
 but remove the line `PublishPort=0.0.0.0:8080:8080` and replace `Network=pasta` with `Network=host`.
 
-In other words, replace step 4 with
+In other words, replace step 6 with
 
-4. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
+6. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
    ```
    [Container]
    Image=ghcr.io/nginx/nginx-unprivileged:latest
