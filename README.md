@@ -97,16 +97,25 @@ This example uses two computers
    ```
    sudo useradd test
    ```
-2. Open an interactive shell session for the user _test_
+2. Enable lingering
+   ```
+   sudo loginctl enable-linger test
+   ```
+3. Open TCP port 8080 in the firewall. The command depends on your Linux distribution.
+   For example, on a Fedora computer use the command:
+   ```
+   sudo firewall-cmd --add-port=8080/tcp
+   ```
+4. Open an interactive shell session for the user _test_
    ```
    sudo machinectl shell test@
    ```
-3. Create directories
+5. Create directories
    ```
    mkdir -p ~/.config/containers/systemd
    mkdir -p ~/.config/systemd/user
    ```
-4. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
+6. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
    ```
    [Container]
    Image=ghcr.io/nginx/nginx-unprivileged:latest
@@ -116,7 +125,7 @@ This example uses two computers
    [Install]
    WantedBy=default.target
    ```
-5. Create the file _/home/test/.config/systemd/user/nginx.socket_ containing
+7. Create the file _/home/test/.config/systemd/user/nginx.socket_ containing
    ```
    [Unit]
    Description=nginx socket
@@ -127,26 +136,26 @@ This example uses two computers
    [Install]
    WantedBy=default.target
    ```
-6. Reload the systemd user manager
+8. Reload the systemd user manager
    ```
    systemctl --user daemon-reload
    ```
-7. Pull the container image
+9. Pull the container image
    ```
    podman pull ghcr.io/nginx/nginx-unprivileged:latest
    ```
-8. Start the socket
-   ```
-   systemctl --user start nginx.socket
-   ```
-9. Test the nginx web server by accessing it from _host2_
-   1. Log in to _host2_
-   2. Run curl
+10. Start the socket
+    ```
+    systemctl --user start nginx.socket
+    ```
+11. Test the nginx web server by accessing it from _host2_
+    1. Log in to _host2_
+    2. Run curl
        ```
        curl host1.example.com:8080
        ```
-   3. Log out from _host2_
-10. Check the logs in the container _mynginx_
+    3. Log out from _host2_
+12. Check the logs in the container _mynginx_
     ```
     podman logs mynginx 2> /dev/null | grep "GET /"
     ```
@@ -177,15 +186,24 @@ This example uses two computers
    ```
    sudo useradd test
    ```
-2. Open an interactive shell session for the user _test_
+2. Enable lingering
+   ```
+   sudo loginctl enable-linger test
+   ```
+3. Open TCP port 8080 in the firewall. The command depends on your Linux distribution.
+   For example, on a Fedora computer use the command:
+   ```
+   sudo firewall-cmd --add-port=8080/tcp
+   ```
+4. Open an interactive shell session for the user _test_
    ```
    sudo machinectl shell test@
    ```
-3. Create directories
+5. Create directories
    ```
    mkdir -p ~/.config/containers/systemd
    ```
-4. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
+6. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
    ```
    [Container]
    Image=ghcr.io/nginx/nginx-unprivileged:latest
@@ -196,34 +214,34 @@ This example uses two computers
    [Install]
    WantedBy=default.target
    ```
-5. Reload the systemd user manager
+7. Reload the systemd user manager
    ```
    systemctl --user daemon-reload
    ```
-6. Pull the container image
+8. Pull the container image
    ```
    podman pull ghcr.io/nginx/nginx-unprivileged:latest
    ```
-7. Start the service
+9. Start the service
    ```
    systemctl --user start nginx.service
    ```
-8. Test the nginx web server by accessing it from _host2_
-   1. Log in to _host2_
-   2. Run curl
+10. Test the nginx web server by accessing it from _host2_
+    1. Log in to _host2_
+    2. Run curl
        ```
        curl host1.example.com:8080
        ```
-   3. Log out from _host2_
-9. Check the logs in the container _mynginx_
-   ```
-   podman logs mynginx 2> /dev/null | grep "GET /"
-   ```
-   Example output:
-   ```
-   192.0.2.10 - - [15/Jun/2023:07:55:03 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.1.1" "-"
-   ```
-   nginx logged the source address of the TCP connection to be 192.0.2.10 which matches the IP address of _host2.example.com_. Conclusion: the source address __is preserved__.
+    3. Log out from _host2_
+11. Check the logs in the container _mynginx_
+    ```
+    podman logs mynginx 2> /dev/null | grep "GET /"
+    ```
+    Example output:
+    ```
+    192.0.2.10 - - [15/Jun/2023:07:55:03 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.1.1" "-"
+    ```
+    nginx logged the source address of the TCP connection to be 192.0.2.10 which matches the IP address of _host2.example.com_. Conclusion: the source address __is preserved__.
 
 -------------
 
@@ -660,7 +678,7 @@ enables SO_REUSEPORT for the socket. Multiple socket units can listen on the sam
 <details>
   <summary>Show example</summary>
 
-Run two caddy static web sites that both listen on TCP/80.
+Run two caddy static web sites that both listen on TCP/8080.
 
 1. Create the file `~/Caddyfile.app1` containing
    ```
@@ -695,13 +713,13 @@ Run two caddy static web sites that both listen on TCP/80.
 3. Create the file `~/.config/systemd/user/app1.socket` containing
    ```
    [Socket]
-   ListenStream=80
+   ListenStream=8080
    ReusePort=true
    ```
 4. Create the file `~/.config/systemd/user/app2.socket` containing
    ```
    [Socket]
-   ListenStream=80
+   ListenStream=8080
    ReusePort=true
    ```
 5. Create the file `~/.config/containers/systemd/app1.container` containing
@@ -734,18 +752,18 @@ Run two caddy static web sites that both listen on TCP/80.
    ```
 10. Run curl multiple times
     ```
-    curl localhost:80
+    curl localhost:8080
     ```
     The result is non-deterministic. Sometimes app1 handles the TCP connection, sometimes app2.
     Here is an example of what it could look like
     ```
-    $ curl localhost:80
+    $ curl localhost:8080
     Hello from app 1
-    $ curl localhost:80
+    $ curl localhost:8080
     Hello from app 1
-    $ curl localhost:80
+    $ curl localhost:8080
     Hello from app 2
-    $ curl localhost:80
+    $ curl localhost:8080
     Hello from app 1
     ```
 
@@ -772,7 +790,7 @@ Run two caddy static web sites that both listen on TCP/80.
 2. Create the file `~/.config/systemd/user/app@.socket` containing
    ```
    [Socket]
-   ListenStream=80
+   ListenStream=8080
    ReusePort=true
    ```
 3. Create the file `~/.config/containers/systemd/app@.container` containing
@@ -798,18 +816,18 @@ Run two caddy static web sites that both listen on TCP/80.
    ```
 7. Run curl multiple times
    ```
-   curl localhost:80
+   curl localhost:8080
    ```
    The result is non-deterministic. Sometimes instance 1 handles the TCP connection, sometimes instance 2.
    Here is an example of what it could look like
    ```
-   $ curl localhost:80
+   $ curl localhost:8080
    Hello from app 1
-   $ curl localhost:80
+   $ curl localhost:8080
    Hello from app 2
-   $ curl localhost:80
+   $ curl localhost:8080
    Hello from app 2
-   $ curl localhost:80
+   $ curl localhost:8080
    Hello from app 1
    ```
 
@@ -828,7 +846,7 @@ is used to specify the sockets that a service uses.
 _~/.config/systemd/user/app.socket_
 ```
 [Socket]
-ListenStream=80
+ListenStream=8080
 Service=app1.service
 ```
 
@@ -926,7 +944,11 @@ This example shows how to download the URL http://podman.io with Bash and Podman
 and `--preserve-fds=1`.
 Bash creates the TCP socket and connects to podman.io:80 before executing __podman run__.
 
-1. Create file _test.bash_ containing
+1. Pull image
+   ```
+   podman pull docker.io/library/alpine
+   ```
+2. Create file _test.bash_ containing
    ```
    #!/bin/bash
    
@@ -941,9 +963,9 @@ Bash creates the TCP socket and connects to podman.io:80 before executing __podm
                    echo -en "Host: podman.io\r\n" >&3
                    echo -en "Content-Length: 0\r\n" >&3
                    echo -en "Connection: close\r\n\r\n" >&3
-                   cat <&3' <&3
+                   cat <&3'
    ```
-2. Run the script and show the first 5 lines of the output
+3. Run the script and show the first 5 lines of the output
    ```
    bash test.bash | head -5
    ```
@@ -1083,6 +1105,8 @@ The IP address `10.0.2.2` is a special address used by slirp4netns.
 Add `--network=pasta:--map-gw`
 
 If the container process connects to the default gateway, pasta redirects that TCP connection to the host's localhost.
+
+Requirement: `jq` installed on the host
 
 <details>
 <summary>Show example</summary>
@@ -1368,9 +1392,9 @@ Requirement: Podman installed on the host
        }
    }
    ```
-   The file contents were created with the command
+   The file contents comes from the output of this command
    ```
-   podman run --rm ghcr.io/nginx/nginx-unprivileged /bin/bash -c 'cat /etc/nginx/conf.d/default.conf | grep -v \# | sed "s/listen\s\+8080;/listen 192.168.10.108:8080;/g" | sed "s/  localhost/ example.com/g" | sed /^[[:space:]]*$/d' > default.conf
+   podman run --rm ghcr.io/nginx/nginx-unprivileged /bin/bash -c 'cat /etc/nginx/conf.d/default.conf | grep -v \# | sed "s/listen\s\+8080;/listen 192.168.10.108:8080;/g" | sed "s/  localhost/ example.com/g" | sed /^[[:space:]]*$/d'
    ```
    Note that `192.168.10.108` is the previously detected IP address of the host's main network interface.
    The IP address is used in the value for the nginx configuration directive `listen`.
@@ -1466,7 +1490,7 @@ $ podman run --rm --network mynet --add-host=example.com:host-gateway fedora cur
 
 When running systemd services, add `AddHost=example.com:host-gateway` under the `[Container]` section
 in the container quadlet file.
-For details, see [`AddHost=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) documentation.
+For details, see [`AddHost=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#addhost) documentation.
 
 </details>
 
@@ -1776,8 +1800,8 @@ For details, see `-t` (`--tcp-ports`) [option](https://passt.top/builds/latest/w
 
 #### example: use pasta option `-t auto` to let pasta detect listening sockets
 
-Let pasta check once a second for new listening sockets (TCP or UDP) in the container and automatically publish them.
-Use `--network=pasta:-t,auto`
+Let pasta check once a second for new listening TCP sockets in the container and automatically publish them.
+Use `--network=pasta:-t,auto` (for UDP sockets, use `-u,auto`)
 
 <details>
   <summary>Show example</summary>
@@ -2385,6 +2409,8 @@ for different `isolate` values.
 #### example: show effect of isolate option value
 
 The information in the preceding table can be demonstrated by the following steps:
+
+Requirement: `jq` installed on the host
 
 <details><summary>Show example</summary>
 
@@ -3050,6 +3076,7 @@ with the special value `host-gateway` to containers on the custom network that n
 For example, a container _curl_ can fetch the URL http://whoami.example.com from the proxy with this quadlet configuration:
 
 ```
+[Container]
 ContainerName=curl
 Image=docker.io/library/fedora
 Exec=bash -c "curl http://whoami.example.com ; sleep inf"
@@ -3307,6 +3334,13 @@ to support debug logging. Create a wrapper script that sets the environment vari
    ```
    chmod 755 ~/bin/aardvark-dns
    ```
+10. Configure Podman to use the wrapper script. Add the text
+    ```
+    [engine]
+    helper_binaries_dir=["/home/test/bin", "/usr/libexec/podman"]
+    ```
+    to the file _~/.config/containers/containers.conf_
+    If your username is not `test`, adjust the path `/home/test/bin`
 
 </details>
 
@@ -3332,7 +3366,11 @@ to support debug logging. Create a wrapper script that sets the environment vari
    ```
    systemctl --user daemon-reload
    ```
-5. Show the logs from `aardvark-dns`
+5. Start the service
+   ```
+   systemctl --user start whoami.service
+   ```
+6. Show the logs from `aardvark-dns`
    ```
    journalctl --user -xe | grep aardvark-dns
    ```
