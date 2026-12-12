@@ -1,11 +1,9 @@
 # podman-networking-docs
 
-This guide describes how to configure networking for __rootless Podman__.
+This guide describes how to configure networking for __rootless Podman__ on Linux.
 
-> [!NOTE]
-> Support for Slirp4netns was removed in Podman 6.0
-
-__Solution:__ Use Pasta instead.
+The examples are tested only on Linux. On macOS and Windows, Podman runs
+containers in a Linux virtual machine, so parts of this guide might not apply.
 
 # Inbound TCP/UDP connections
 
@@ -13,33 +11,39 @@ __Solution:__ Use Pasta instead.
 
 Methods for listening TCP/UDP sockets:
 
-| method | source address preserved | native performance | support for binding to specific network device | minimum port number |
-|-|-|-|-|-|
-| [socket activation (systemd user service)](#socket-activation-systemd-user-service) | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) |
-| [socket activation (systemd system service with User=)](#socket-activation-systemd-system-service-with-user) | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | 0 |
-| pasta             | :heavy_check_mark: | | :heavy_check_mark: | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) |
-| pasta + custom network | | | | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) |
-| slirp4netns + port_handler=slirp4netns | :heavy_check_mark: | | | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) |
-| slirp4netns + port_handler=rootlesskit | | | | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) |
-| host | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) |
+| method | source address preserved | native performance | support for binding to specific network device | minimum port number | comment |
+|-|-|-|-|-|-|
+| [socket activation (systemd user service)](#socket-activation-systemd-user-service) | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) | do not use `--publish` |
+| [socket activation (systemd system service with User=)](#socket-activation-systemd-system-service-with-user) | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | 0 | do not use `--publish` |
+| `--network=pasta` | :heavy_check_mark: | | :heavy_check_mark: | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) | use `--publish`. Alternatively set the pasta options `-t` or `-u` if you want to bind to a specific network device, for example `--network=pasta:-t,0.0.0.0%%eth0/8080:8080` |
+| custom networks | :heavy_check_mark: (supported with `rootless_port_handler=pasta`) | | | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) | use `--publish` |
+| `--network=host` | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | [ip_unprivileged_port_start](https://github.com/eriksjolund/podman-networking-docs#configure-ip_unprivileged_port_start) | do not use `--publish` |
 
-Support for preserving the source address with pasta + custom network is under development (see [PR 28478](https://github.com/containers/podman/pull/28478)).
+Support for source address preserved when using custom networks requires Podman 6.0 or later and that `rootless_port_forwarder` is set to `pasta`
+
+For example, `rootless_port_forwarder` can be set in `~/.config/containers/containers.conf`
+
+```
+$ cat ~/.config/containers/containers.conf
+[network]
+rootless_port_forwarder = "pasta"
+$ podman info -f '{{.Host.RootlessPortForwarder}}'
+pasta
+```
 
 ## Valid method combinations
 
-The methods
+The network modes
 
-* pasta
-* pasta + custom network
-* slirp4netns + port_handler=rootlesskit
-* slirp4netns + port_handler=slirp4netns
-* host
+* pasta (`--network=pasta`)
+* custom networks (e.g. `--network=mynet1 --network=mynet2`)
+* host (`--network=host`)
 
 are mutually exclusive.
 
-Socket activation can be combined with the other methods.
+Socket activation can be used with all network modes.
 
-For example, you can combine __socket activation__ with __pasta + custom network__ to get __source address preserved__ and __native speed__ communication to an HTTP reverse proxy that
+For example, you can combine __socket activation__ with __custom networks__ to get __source address preserved__ and __native speed__ communication to an HTTP reverse proxy that
 is running on a custom network.
 
 ## Source address preserved
@@ -68,16 +72,24 @@ nginx logs the HTTP request as coming from _192.0.2.10_
 
 If the source address __is not preserved__, nginx sees another
 source address in the TCP connection.
-For example, if the nginx container is run with __slirp4netns + port_handler=rootlesskit__
+For example, if the nginx container is run with custom networks and
+rootless_port_forwarder is set to `rootlessport`
 
 ```
-podman run --network=slirp4netns:port_handler=rootlesskit \
+$ cat ~/.config/containers/containers.conf
+[network]
+rootless_port_forwarder = "rootlesskit"
+$ podman info -f '{{.Host.RootlessPortForwarder}}'
+rootlesskit
+$ podman network create mynet1
+mynet1
+$ podman run --network=mynet1 \
            --publish 8080:80 \
            --rm \
            docker.io/library/nginx:latest
 ```
 
-nginx logs the HTTP request as coming from _10.0.2.2_
+nginx would log the HTTP request as coming from _10.0.2.2_
 ```
 10.0.2.2 - - [15/Jun/2023:07:41:18 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.1.1" "-"
 ```
@@ -295,7 +307,7 @@ instead of 192.0.2.10 (IP address for _host2.example.com_).
 
 </details>
 
-#### example: pasta + custom network + socket activation + libsdsock - source address preserved
+#### example: custom networks + socket activation + libsdsock - source address preserved
 
 <details>
   <summary>Show example</summary>
@@ -404,79 +416,6 @@ __result:__ The client source address is preserved.
 
 </details>
 
-#### example: slirp4netns + port_handler=slirp4netns - source address preserved
-
-<details>
-  <summary>Show example</summary>
-
--------------
-
-Follow the same steps as
-
-[example: pasta - source address preserved](#example-pasta---source-address-preserved)
-
-but replace `Network=pasta` with `Network=slirp4netns:port_handler=slirp4netns`.
-
-In other words, replace step 6 with
-
-6. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
-   ```
-   [Container]
-   Image=ghcr.io/nginx/nginx-unprivileged:latest
-   ContainerName=mynginx
-   Network=slirp4netns:port_handler=slirp4netns
-   PublishPort=0.0.0.0:8080:8080
-   
-   [Install]
-   WantedBy=default.target
-   ```
-
--------------
-
-</details>
-
-#### example: slirp4netns + port_handler=rootlesskit - source address not preserved
-
-<details>
-  <summary>Show example</summary>
-
--------------
-
-Follow the same steps as
-
-[example: pasta - source address preserved](#example-pasta---source-address-preserved)
-
-but replace `Network=pasta` with `Network=slirp4netns:port_handler=rootlesskit`.
-
-In other words, replace step 6 with
-
-6. Create the file _/home/test/.config/containers/systemd/nginx.container_ containing
-   ```
-   [Container]
-   Image=ghcr.io/nginx/nginx-unprivileged:latest
-   ContainerName=mynginx
-   Network=slirp4netns:port_handler=rootlesskit
-   PublishPort=0.0.0.0:8080:8080
-   
-   [Install]
-   WantedBy=default.target
-   ```
-
-In step 11, the source address __is not preserved__. nginx logs 10.0.2.100
-instead of 192.0.2.10 (IP address for _host2.example.com_).
-
-   ```
-   podman logs mynginx 2> /dev/null | grep "GET /"
-   ```
-   The output should look something like
-   ```
-   10.0.2.100 - - [15/Jun/2023:07:55:03 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.1.1" "-"
-   ```
-
--------------
-
-</details>
-
 #### example: host - source address preserved
 
 <details>
@@ -509,15 +448,15 @@ In other words, replace step 6 with
 
 ## Performance
 
+Performance for listening TCP/UDP sockets
+
 | method | native performance |
 |-|-|
 | socket activation (systemd user service) | :heavy_check_mark: |
 | socket activation (systemd system service) | :heavy_check_mark: |
-| pasta | |
-| pasta + custom network | |
-| slirp4netns + port_handler=slirp4netns | |
-| slirp4netns + port_handler=rootlesskit | |
-| host | :heavy_check_mark: |
+| `--network=pasta` | |
+| custom networks | |
+| `--network=host` | :heavy_check_mark: |
 
 The best performance is achieved with
 
@@ -527,23 +466,15 @@ The best performance is achieved with
 
 where there is no slowdown compared to running directly on the host.
 
-The other methods, ordered from fastest to slowest:
-
-1. pasta
-2. slirp4netns + port_handler=rootlesskit
-3. slirp4netns + port_handler=slirp4netns
-
 ## Support for binding to specific network device
 
-| method | support for binding to specific network device |
-|-|-|
-| socket activation (systemd user service) | :heavy_check_mark: |
-| socket activation (systemd system service) | :heavy_check_mark: |
-| pasta | :heavy_check_mark: |
-| pasta + custom network | |
-| slirp4netns + port_handler=slirp4netns | |
-| slirp4netns + port_handler=rootlesskit | |
-| host | :heavy_check_mark: |
+| method | support for binding to specific network device | comment |
+|-|-|-|
+| socket activation (systemd user service) | :heavy_check_mark: | use the systemd directive [`BindToDevice=`](https://www.freedesktop.org/software/systemd/man/systemd.socket.html#BindToDevice=) |
+| socket activation (systemd system service) | :heavy_check_mark: | use the systemd directive [`BindToDevice=`](https://www.freedesktop.org/software/systemd/man/systemd.socket.html#BindToDevice=) |
+| `--network=pasta` | :heavy_check_mark: | Do not use `--publish`, instead use the pasta options `-t` or `-u`, for example `--network=pasta:-t,0.0.0.0%%eth0/8080:8080` |
+| custom networks | | |
+| `--network=host` | :heavy_check_mark: | |
 
 examples
 
@@ -554,7 +485,7 @@ examples
 
 -------------
 
-Specify the network device to bind to with the systemd directive [BindToDevice](https://www.freedesktop.org/software/systemd/man/systemd.socket.html#BindToDevice=) in the socket unit file.
+Specify the network device to bind to with the systemd directive [`BindToDevice=`](https://www.freedesktop.org/software/systemd/man/systemd.socket.html#BindToDevice=) in the socket unit file.
 
 For example, to bind to the ethernet interface _eth0_, add the line
 ```
@@ -909,7 +840,6 @@ Network performance for outbound TCP/UDP connections to the internet:
 | value for `Network=` | native performance |
 |-|-|
 | `pasta` | |
-| `slirp4netns` | |
 | network name for a custom network | |
 | `host` | :heavy_check_mark: |
 
@@ -1080,25 +1010,12 @@ listens on 127.0.0.1:80.
 | method | outbound TCP/UDP connection to the host's localhost | comment |
 |-|-|-|
 | pasta |:heavy_check_mark: | enable with one of the pasta options `--map-gw`, `--map-host-loopback` or `--tcp-ns` (`-T`) |
-| slirp4netns |:heavy_check_mark: | enable with the slirp4netns option `allow_host_loopback=true` |
 | host | :heavy_check_mark: | |
 
-Connecting to the host's localhost is not enabled by default for _pasta_ and _slirp4netns_ for security reasons.
+Connecting to the host's localhost is not enabled by default for _pasta_ for security reasons.
 See network mode [`host`](#host) as to why access to the host's localhost may be considered insecure.
 
 Scenario: allow curl in a container to connect to a web server on the host that listens on 127.0.0.1:8080
-
-#### example: connect to host's localhost using slirp4netns
-
-Add the slirp4netns option `allow_host_loopback=true`
-
-```
-podman run --rm \
-           --network=slirp4netns:allow_host_loopback=true \
-           registry.fedoraproject.org/fedora curl 10.0.2.2:8080
-```
-
-The IP address `10.0.2.2` is a special address used by slirp4netns.
 
 #### example: connect to host's localhost using the pasta option `--map-gw`
 
@@ -1300,7 +1217,6 @@ listens on the host's main network interface.
 | method | outbound TCP/UDP connection to the host's main network interface | comment |
 |-|-|-|
 | pasta | :heavy_check_mark: | Connect to _host.containers.internal_ or _host.docker.internal_ or a hostname set with `--add-host=example.com:host-gateway`. Requires Podman 5.3.0 or later. For earlier Podman versions, try to set pasta option `--map-guest-addr` (see [Documentation relevant to older Podman versions](#documentation-relevant-to-older-podman-versions)) |
-| slirp4netns | :heavy_check_mark: | |
 | host | :heavy_check_mark: | |
 
 To try this out, first start a web server that listens on the IP address of the host's main network interface.
@@ -1415,44 +1331,6 @@ Requirement: Podman installed on the host
     systemctl --user start nginx.socket
     ```
 13. `exit`
-
-</details>
-
-#### example: connect to host's main network interface using slirp4netns
-
-This example shows that `--network slirp4netns` allows a container to connect to a port on the host's main network interface.
-
-<details>
-  <summary>Show example</summary>
-
-Run curl to access the web server
-
-1. `sudo useradd user2`
-2. `sudo machinectl shell --uid=user2`
-3. `podman pull docker.io/library/fedora`
-4. Run the command
-   ```
-   podman run --rm --network slirp4netns docker.io/library/fedora curl -s -4 192.168.10.108:8080 | head -4
-   ```
-   The following output is printed
-   ```
-   <!DOCTYPE html>
-   <html>
-   <head>
-   <title>Welcome to nginx!</title>
-   ```
-   Note that `192.168.10.108` is the previously detected IP address of the host's main network interface.
-5. `exit`
-6. `sudo machinectl shell --uid=user1`
-7. Check the nginx logs
-   ```
-   journalctl --user -q -xeu nginx.service | tail -1
-   ```
-   The following output is printed
-   ```
-   Aug 19 18:22:00 fcos systemd-nginx[16328]: 192.168.10.108 - - [19/Aug/2024:18:22:00 +0000] "GET / HTTP/1.1" 200 615 "-" "curl/8.6.0" "-"
-   ```
-  _192.168.10.108_ is the IP address of the host's main network interface.
 
 </details>
 
@@ -1612,7 +1490,6 @@ Warning: using key User in the Service group is not supported - use at your own 
 ## Pasta
 
 Pasta is enabled by default if no `--network` option is provided to `podman run`.
-Pasta is generally the better choice because it is often faster and has more features than slirp4netns.
 
 On RPM-based systems the executable pasta is in the _passt_ RPM package.
 
@@ -1631,81 +1508,6 @@ $ sudo dnf install -y passt passt-selinux
 
 See the [`--network`](https://docs.podman.io/en/latest/markdown/podman-run.1.html#network-mode-net) option.
 See also the pasta web page https://passt.top/
-
-
-### Show the default rootlessNetworkCmd
-
-Pasta has been the default rootlessNetworkCmd since Podman 5.0.0 (released March 2024).
-
-To show the rootlessNetworkCmd that is configured to be used by default, run
-
-```
-podman info -f '{{.Host.RootlessNetworkCmd}}'
-```
-
-If __jq__ is installed, you can also run
-
-```
-podman info -f json | jq -r .host.rootlessNetworkCmd
-```
-
-If __podman info__ does not support the field `RootlessNetworkCmd`,
-run
-
-```
-podman run -d --rm -p 12345 docker.io/library/alpine sleep 300
-```
-and check whether the helper process is `pasta` or `slirp4netns`.
-
-For details:
-
-<details>
-  <summary>Show example</summary>
-
-1. Set the shell variable `user` to a username that is not in use.
-   ```
-   user=mytestuser
-   ```
-1. Create the new user
-   ```
-   sudo useradd $user
-   ```
-1. Open a shell for the new user
-   ```
-   sudo machinectl shell --uid $user
-   ```
-1. Verify that no pasta processes are running as the new user.
-   ```
-   pgrep -u $USER pasta -l
-   ```
-   The command should not list any processes.
-1. Verify that no slirp4netns processes are running as the new user.
-   ```
-   pgrep -u $USER slirp4netns -l
-   ```
-   The command should not list any processes.
-1. Run container
-   ```
-   podman run -d --rm -p 12345 docker.io/library/alpine sleep 300
-   ```
-   (12345 is an arbitrary port number)
-1. Check if there are any pasta processes running as the new user.
-   ```
-   pgrep -u $USER pasta -l
-   ```
-   If the command lists any processes, pasta is the default.
-1. Check if there are any slirp4netns processes running as the new user.
-   ```
-   pgrep -u $USER slirp4netns -l
-   ```
-   If the command lists any processes, slirp4netns is the default.
-1. Exit the shell
-   ```
-   exit
-   ```
-1. Optional step: Delete the newly created user
-
-</details>
 
 ### Publish container ports with pasta
 
@@ -1884,7 +1686,7 @@ Containers using `--network=none` and `--network=host` do not use pasta.
 This section gives a good estimate of how many pasta processes are used, but
 it's not 100% accurate. It does not take into account containers
 that use less common `--network` settings such as
-`private`, `slirp4netns`, `ns:path` and  `container:id`.
+`private`, `ns:path` and  `container:id`.
 
 ### Updating the Pasta version
 
@@ -2056,6 +1858,7 @@ GitHub comments:
   podman run --network mynet1 --network mynet2 --name container2 ...
   podman run --network mynet2 --name container4 ...
   ```
+
 * [GitHub comment](https://github.com/containers/podman/issues/19213#issuecomment-1979948655) Comparing the design of pasta and slirp4netns regarding the use of NAT
 
 Talks:
@@ -2065,21 +1868,6 @@ Talks:
 * April 2024 [_Rootless networking: From possible to practical_](https://2024.everythingopen.au/schedule/presentation/37/) video: [youtube](https://www.youtube.com/watch?v=Mj_oiVscayA) from conference _Everything Open 2024_ in Gladstone, Australia.
 * June 2023 [_Root is less: container networks get in shape with pasta - DevConf.CZ_](https://devconfcz2023.sched.com/event/1MYld/root-is-less-container-networks-get-in-shape-with-pasta) video: [youtube](https://www.youtube.com/watch?v=tlxDmUPc4WY), slides: [pdf](https://static.sched.com/hosted_files/devconfcz2023/b5/pasta_devconf.pdf) from conference _DevConf.cz_ in Brno, Czech Republic.
 * March 2023 [_passt & pasta: Modern unprivileged networking for containers and VMs_](https://2023.everythingopen.au/schedule/presentation/4/) video: [youtube](https://www.youtube.com/watch?v=QMUEtEt1i3I) from conference _Everything Open 2023_ in Melbourne, Australia.
-
-## Slirp4netns
-
-> [!NOTE]
-> Support for Slirp4netns was removed in Podman 6.0
-
-__Solution:__ Use Pasta instead.
-
-Slirp4netns is similar to Pasta but is slower and has less functionality.
-Slirp4netns was the default rootlessNetworkCmd before Podman 5.0.0 (released March 2024).
-
-The two port forwarding modes allowed with slirp4netns are described in 
-https://news.ycombinator.com/item?id=33255771
-
-See the [`--network`](https://docs.podman.io/en/latest/markdown/podman-run.1.html#network-mode-net) option.
 
 ## Host
 
@@ -2174,7 +1962,7 @@ For a complete list of quadlet directives, see the man page
 
 The directive [`Network=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#network) can be specified under the `[Container]` section in a quadlet container unit (file path suffix _.container_)
 
-`Network=` can only be specified once when using `Network=none`, `Network=pasta:...` or `Network=slirp4netns:....`
+`Network=` can only be specified once when using `Network=none` or `Network=pasta:...`
 
 `Network=` can be listed multiple times when specifying custom networks.
 
@@ -2319,7 +2107,7 @@ The directive [`PublishPort=`](https://docs.podman.io/en/latest/markdown/podman-
 
 The directive [`PublishPort=`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#publishport) can also be specified under the `[Pod]` section in a quadlet pod unit (file path suffix _.pod_)
 
-The directive `PublishPort=` is used for publishing a port on the host. The directive `PublishPort=` can be used together with `Network=pasta`, `Network=slirp4netns` or `Network=mynet.network` (custom network).
+The directive `PublishPort=` is used for publishing a port on the host. The directive `PublishPort=` can be used together with `Network=pasta` or `Network=mynet.network` (custom network).
 
 Avoid `PublishPort=` if the container supports socket activation. Use socket activation instead, because it has better performance and more features.
 
@@ -2348,7 +2136,7 @@ See also [HTTP reverse proxy](#http-reverse-proxy)
 PublishPort=_hostport_:_containerport_
 
 _hostport_ needs to be greater than or equal to the value `ip_unprivileged_port_start` on the host,
-otherwise pasta (or slirp4netns) fails to bind to _hostport_.
+otherwise pasta fails to bind to _hostport_.
 
 ```
 $ cat /proc/sys/net/ipv4/ip_unprivileged_port_start
@@ -3209,8 +2997,6 @@ External interface not usable
 ```
 See also [GitHub discussion thread](https://github.com/containers/podman/discussions/22737)
 
-__Solution 1__
-
 If network access is not needed, add `--network none`
 
 ```
@@ -3233,11 +3019,6 @@ DefaultDependencies=no
 Note that `DefaultDependencies` in the [`[Quadlet]`](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html#defaultdependencies) section
 is not the same as `DefaultDependencies` in the [`[Unit]`](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#DefaultDependencies=) section.
 Setting one does not affect the other.
-
-__Solution 2__
-
-If network access is needed and you use Podman 5.x or earlier, add `--network slirp4netns`
-(Podman 6.0 removed support for slirp4netns).
 
 __Side note__: Using `--network host` should also work but it is not recommended for security reasons.
 
