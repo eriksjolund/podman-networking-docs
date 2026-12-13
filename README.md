@@ -1226,7 +1226,7 @@ listens on the host's main network interface.
 
 | method | outbound TCP/UDP connection to the host's main network interface | comment |
 |-|-|-|
-| pasta | :heavy_check_mark: | Connect to _host.containers.internal_ or _host.docker.internal_ or a hostname set with `--add-host=example.com:host-gateway`. Requires Podman 5.3.0 or later. For earlier Podman versions, try to set pasta option `--map-guest-addr` (see [Documentation relevant to older Podman versions](#documentation-relevant-to-older-podman-versions)) |
+| pasta | :heavy_check_mark: | Connect to _host.containers.internal_ or _host.docker.internal_ or a hostname set with `--add-host=example.com:host-gateway`. Requires Podman 5.3.0 or later. |
 | host | :heavy_check_mark: | |
 
 To try this out, first start a web server that listens on the IP address of the host's main network interface.
@@ -3183,111 +3183,6 @@ to support debug logging. Create a wrapper script that sets the environment vari
    May 23 16:27:19 localhost.localdomain aardvark-dns[25094]: Listen v4 ip {"systemd-mynet": [10.89.0.1]}
    May 23 16:27:19 localhost.localdomain aardvark-dns[25094]: Listen v6 ip {}
    May 23 16:27:19 localhost.localdomain aardvark-dns[25094]: Using the following upstream servers: [169.254.1.1:53, 10.0.2.3:53]
-   ```
-
-</details>
-
-# Documentation relevant to older Podman versions
-
-Documentation relevant to Podman 5.2.2 and earlier versions
-
-<details>
-  <summary>Show example</summary>
-
-### About the pasta option __--map-guest-addr__
-
-Podman 5.3.0 or later sets the pasta option [__--map-guest-addr__](https://passt.top/builds/latest/web/passt.1.html#map-guest-addr) by default.
-
-If you are running an earlier Podman version, you could try to enable it yourself.
-
-Requirement: passt-0^20240821.g1d6142f or newer. That version was released 21 August 2024.
-
-The example uses Podman 5.2.1. Earlier Podman versions might work too.
-
-The example shows that `--network=pasta:--map-guest-addr=11.11.11.11` allows a container to connect
-to a port on the host's main network interface by connecting to _11.11.11.11_.
-The IP address _11.11.11.11_ was chosen arbitrarily.
-
-```
-podman run --rm --network=pasta:--map-guest-addr=11.11.11.11 docker.io/library/fedora curl -s -4 11.11.11.11:8080 | head -4
-```
-The following output is printed
-```
-<!DOCTYPE html>
-<html>
-<head>
-<title>Welcome to nginx!</title>
-```
-
-The web page was downloaded from an nginx server that is listening on TCP port 8080 on the host's main network interface.
-The IP address _11.11.11.11_ was chosen arbitrarily in the example.
-
-If you want to use a specific hostname such as _example.com_, run the command
-```
-podman run --rm --network=pasta:--map-guest-addr=11.11.11.11 --add-host example.com:11.11.11.11 docker.io/library/fedora curl -s -4 example.com:8080 | head -4
-```
-The following output is printed
-```
-<!DOCTYPE html>
-<html>
-<head>
-<title>Welcome to nginx!</title>
-```
-
-#### example: connect to host's main network interface using pasta and custom network
-
-This example shows that setting
-```
-pasta_options = ["--map-guest-addr","11.11.11.11"]
-```
-in the file _containers.conf_ allows containers
-in a custom network to connect to the host's main network interface by
-connecting to _11.11.11.11_. The IP address _11.11.11.11_ was chosen arbitrarily.
-
-Requirement: passt-0^20240821.g1d6142f or newer. That version was released 21 August 2024.
-The example uses Podman 5.2.1. Earlier Podman versions might work too.
-
-1. Create directory
-   ```
-   mkdir -p ~/.config/containers
-   ```
-2. If the file _~/.config/containers/containers.conf_ does not exist, create the file with the command
-   ```
-   cp /usr/share/containers/containers.conf ~/.config/containers/
-   ```
-3. Check the current `pasta_options` setting
-   ```
-   grep pasta_options ~/.config/containers/containers.conf
-   ```
-   The following output is printed
-   ```
-   #pasta_options = []
-   ```
-4. Edit the file _~/.config/containers/containers.conf_ and
-   replace the line
-   ```
-   #pasta_options = []
-   ```
-   with
-   ```
-   pasta_options = ["--map-guest-addr","11.11.11.11"]
-   ```
-   The IP address _11.11.11.11_ was chosen arbitrarily. Remember the IP address because it can
-   be used for connecting to ports listening on the host's main network interface.
-5. Create a custom network
-   ```
-   podman network create --opt=isolate=strict mynet
-   ```
-6. Run `curl` to download a web page from a web server listening on the host's main network interface
-   ```
-   podman run --rm --network=mynet docker.io/library/fedora curl -s -4 11.11.11.11:8080 | head -4
-   ```
-   The following output is printed
-   ```
-   <!DOCTYPE html>
-   <html>
-   <head>
-   <title>Welcome to nginx!</title>
    ```
 
 </details>
